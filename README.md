@@ -11,6 +11,8 @@ Ela adiciona uma sidebar à esquerda, que quando ativa, exibe uma área que escu
 - **Metroid Zero Mission e Metroid Fusion**: Arquivos `.asm` nos formatos dos projetos de tradução de [Metroid Zero Mission](https://github.com/leomontenegro6/metroid-zero-mission-traducao-ptbr) e Metroid Fusion. Desenvolvido levando em consideração as possíveis variações de fontes neles (originais ou reduzidas), bem como suas respectivas larguras VWF. Também conta com diferentes modos de pré-visualização, seja de diálogos de duas linhas como falas ou mensagens de obtenção de itens, até cutscenes de múltiplas linhas.
 - **Pokémon (gen1 e gen2)**: Arquivos `.asm` no formatos dos projetos [de disasm de pokémon](https://github.com/pret/), e arquivos `.lua` no formato do [gen1recomp](https://github.com/bryanthaboi/gen1recomp). Desenvolvido para facilitar na tradução e revisão de jogos seja nos jogos originais ou na forma de mods para os jogos nativos recompilados.
 
+Na prévia de Pokémon, as tags `#`, `{PLAYER}`/`<PLAYER>`, `{STRBUF}`/`<STRBUF>`/`%s` e `{NUM}`/`<NUM>`/`%d` são substituídas por valores editáveis em **Show replacement patterns**. `{PROMPT}` é exibida como um chevron para baixo, e `<PK><MN>` como `PkMn`. As alterações ficam salvas nas configurações da extensão. `<NEXT>` cria uma nova linha e `\f` cria uma janela de continuação (`\011`).
+
 # Como utilizar
 
 Baixe o arquivo "game-dialog-previewer-0.0.1.vsix" e [instale-o manualmente no seu VSCode](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix).

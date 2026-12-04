@@ -5,7 +5,7 @@ import { parseMetroidBlock } from './parsers/metroid';
 import { parsePokemonBlock } from './parsers/pokemon';
 import { parseMmbnBlock } from './parsers/mmbn';
 import { PreviewerProvider } from './previewerProvider';
-import { GameId, MetroidFontType, PokemonPreviewType, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
+import { GameId, MetroidFontType, PokemonPreviewType, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
 
 const defaultConfiguration: PreviewConfiguration = {
   game: 'mmbn1',
@@ -13,7 +13,13 @@ const defaultConfiguration: PreviewConfiguration = {
   zoom: 2,
   metroidDialogType: 'twolines',
   metroidFontType: 'vanilla',
-  pokemonPreviewType: 'pokemon_cwf_og'
+  pokemonPreviewType: 'pokemon_cwf_og',
+  pokemonReplacements: {
+    pokemonName: 'POK\u00E9',
+    playerName: 'NmJogad',
+    stringBuffer: 'ItemOuPok\u00E9mo',
+    number: '10'
+  }
 };
 
 function normalizePokemonPreviewType(value: unknown): PokemonPreviewType {
@@ -29,6 +35,31 @@ function normalizePokemonPreviewType(value: unknown): PokemonPreviewType {
     default:
       return defaultConfiguration.pokemonPreviewType;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function getPokemonReplacements(value: unknown): PokemonReplacementPatterns {
+  if (!isRecord(value)) {
+    return defaultConfiguration.pokemonReplacements;
+  }
+
+  return {
+    pokemonName: typeof value.pokemonName === 'string'
+      ? value.pokemonName
+      : defaultConfiguration.pokemonReplacements.pokemonName,
+    playerName: typeof value.playerName === 'string'
+      ? value.playerName
+      : defaultConfiguration.pokemonReplacements.playerName,
+    stringBuffer: typeof value.stringBuffer === 'string'
+      ? value.stringBuffer
+      : defaultConfiguration.pokemonReplacements.stringBuffer,
+    number: typeof value.number === 'string'
+      ? value.number
+      : defaultConfiguration.pokemonReplacements.number
+  };
 }
 
 function getConfiguration(): PreviewConfiguration {
@@ -55,6 +86,7 @@ function getConfiguration(): PreviewConfiguration {
         ? savedMetroidFontType
         : 'vanilla';
   const pokemonPreviewType = normalizePokemonPreviewType(settings.get<unknown>('pokemonPreviewType'));
+  const pokemonReplacements = getPokemonReplacements(settings.get<unknown>('pokemonReplacements'));
 
   return {
     game: isGameId(normalizedGame) ? normalizedGame : defaultConfiguration.game,
@@ -62,7 +94,8 @@ function getConfiguration(): PreviewConfiguration {
     zoom: zoom === 1 || zoom === 2 || zoom === 3 ? zoom : defaultConfiguration.zoom,
     metroidDialogType: dialogType,
     metroidFontType,
-    pokemonPreviewType
+    pokemonPreviewType,
+    pokemonReplacements
   };
 }
 
@@ -161,13 +194,14 @@ function createPreview(
 
 function isConfigurationKey(
   value: string
-): value is 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType' {
+): value is 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType' | 'pokemonReplacements' {
   return value === 'game'
     || value === 'mmbnPreviewType'
     || value === 'zoom'
     || value === 'metroidDialogType'
     || value === 'metroidFontType'
-    || value === 'pokemonPreviewType';
+    || value === 'pokemonPreviewType'
+    || value === 'pokemonReplacements';
 }
 
 export function activate(context: vscode.ExtensionContext): void {

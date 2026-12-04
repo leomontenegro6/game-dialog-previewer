@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { PreviewConfiguration, PreviewData, isGameId } from './types';
+import { PokemonReplacementPatterns, PreviewConfiguration, PreviewData, isGameId } from './types';
 
 const mmbnPreviewTypes = [
   'mmbn1_dialogues',
@@ -39,12 +39,20 @@ const pokemonPreviewTypes = [
 
 interface ConfigurationMessage {
   type: 'updateConfig';
-  key: 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType';
+  key: 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType' | 'pokemonReplacements';
   value: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function isPokemonReplacementPatterns(value: unknown): value is PokemonReplacementPatterns {
+  return isRecord(value)
+    && typeof value.pokemonName === 'string'
+    && typeof value.playerName === 'string'
+    && typeof value.stringBuffer === 'string'
+    && typeof value.number === 'string';
 }
 
 function isConfigurationMessage(value: unknown): value is ConfigurationMessage {
@@ -57,7 +65,8 @@ function isConfigurationMessage(value: unknown): value is ConfigurationMessage {
     || value.key === 'zoom'
     || value.key === 'metroidDialogType'
     || value.key === 'metroidFontType'
-    || value.key === 'pokemonPreviewType';
+    || value.key === 'pokemonPreviewType'
+    || value.key === 'pokemonReplacements';
 }
 
 function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean {
@@ -74,6 +83,8 @@ function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean
       return value === 'vanilla' || value === 'projectzm' || value === 'mzmlike';
     case 'pokemonPreviewType':
       return typeof value === 'string' && pokemonPreviewTypes.includes(value);
+    case 'pokemonReplacements':
+      return isPokemonReplacementPatterns(value);
   }
 }
 
@@ -89,7 +100,7 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
     configuration: PreviewConfiguration,
     private readonly onConfigurationChange: (
       key: ConfigurationMessage['key'],
-      value: string | number
+      value: string | number | PokemonReplacementPatterns
     ) => void
   ) {
     this.configuration = configuration;
@@ -117,7 +128,9 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
       if (
         isConfigurationMessage(message)
         && isValidValue(message.key, message.value)
-        && (typeof message.value === 'string' || typeof message.value === 'number')
+        && (typeof message.value === 'string'
+          || typeof message.value === 'number'
+          || isPokemonReplacementPatterns(message.value))
       ) {
         this.onConfigurationChange(message.key, message.value);
       }

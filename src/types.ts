@@ -24,6 +24,13 @@ export type PokemonPreviewType =
 
 export type MetroidFontType = 'vanilla' | 'projectzm' | 'mzmlike';
 
+export interface PokemonReplacementPatterns {
+  pokemonName: string;
+  playerName: string;
+  stringBuffer: string;
+  number: string;
+}
+
 export type PreviewStatus = 'no-editor' | 'unsupported-file' | 'no-block' | 'ready';
 
 export interface PreviewData {
@@ -49,6 +56,7 @@ export interface PreviewConfiguration {
   metroidDialogType: string;
   metroidFontType: MetroidFontType;
   pokemonPreviewType: PokemonPreviewType;
+  pokemonReplacements: PokemonReplacementPatterns;
 }
 
 export function isGameId(value: unknown): value is GameId {

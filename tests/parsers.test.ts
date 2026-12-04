@@ -99,6 +99,32 @@ test('Pokemon Lua parser converts escaped control tags', () => {
   });
 });
 
+test('Pokemon parsers treat NEXT as a line break and form feed as a continuation', () => {
+  assert.deepEqual(parsePokemonBlock(
+    ['Text_Example:', '  text "First<NEXT>Second\\fContinued"', '  done'],
+    1,
+    'asm'
+  ), {
+    blockName: 'Text_Example',
+    windows: [
+      { lines: ['First', 'Second'], continuation: false },
+      { lines: ['Continued'], continuation: true }
+    ]
+  });
+
+  assert.deepEqual(parsePokemonBlock(
+    ['["example"] = "First<NEXT>Second\\fContinued",'],
+    0,
+    'lua'
+  ), {
+    blockName: 'example',
+    windows: [
+      { lines: ['First', 'Second'], continuation: false },
+      { lines: ['Continued'], continuation: true }
+    ]
+  });
+});
+
 test('Pokemon Gen 2 character map uses the Portuguese font coordinates', () => {
   assert.deepEqual(POKEMON_GEN2_CHAR_MAP['\u00C9'], { x: 8, y: 4 });
   assert.deepEqual(POKEMON_GEN2_CHAR_MAP['\u00E9'], { x: 10, y: 4 });
@@ -110,9 +136,33 @@ test('Pokemon Gen 2 character map uses the Portuguese font coordinates', () => {
 
 test('Pokemon text normalization replaces game variables with preview placeholders', () => {
   assert.equal(
-    normalizeText('#MON {PLAYER} <PLAYER> {STRBUF} <STRBUF>'),
-    'POK\u00E9MON NmJogad NmJogad ItemOuPok\u00E9mo ItemOuPok\u00E9mo'
+    normalizeText('#MON {PLAYER} <PLAYER> {STRBUF} <STRBUF> %s {NUM} <NUM> %d'),
+    'POK\u00E9MON NmJogad NmJogad ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo 10 10 10'
   );
+});
+
+test('Pokemon text normalization uses custom replacement values', () => {
+  assert.equal(
+    normalizeText('# {PLAYER} %s %d', {
+      pokemonName: 'Pikachu',
+      playerName: 'Red',
+      stringBuffer: 'Potion',
+      number: '25'
+    }),
+    'Pikachu Red Potion 25'
+  );
+});
+
+test('Pokemon text normalization converts PKMN control tags to PkMn', () => {
+  assert.equal(normalizeText('Catch <PK><MN>!'), 'Catch PkMn!');
+});
+
+test('Pokemon prompt tag displays a downward chevron', () => {
+  const normalized = normalizeTextWithHighlights('Aperte {PROMPT}');
+
+  assert.equal(normalized.text, 'Aperte \u2304');
+  assert.equal(normalized.prompts.at(-1), true);
+  assert.equal(normalized.highlighted.at(-1), false);
 });
 
 test('Pokemon text normalization marks only replaced variables for highlighting', () => {

@@ -118,6 +118,24 @@
   image-rendering: pixelated;
 }
 
+.pokemon-prompt {
+  position: relative;
+  vertical-align: middle;
+  background: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 1px;
+    width: 4px;
+    height: 4px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+  }
+}
+
 .pokemon-placeholder {
   background-color: #d00000;
   mask-repeat: no-repeat;

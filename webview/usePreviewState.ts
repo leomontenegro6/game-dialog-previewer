@@ -10,7 +10,13 @@ const defaults: PreviewConfiguration = {
   zoom: 2,
   metroidDialogType: 'twolines',
   metroidFontType: 'vanilla',
-  pokemonPreviewType: 'pokemon_cwf_og'
+  pokemonPreviewType: 'pokemon_cwf_og',
+  pokemonReplacements: {
+    pokemonName: 'POK\u00E9',
+    playerName: 'NmJogad',
+    stringBuffer: 'ItemOuPok\u00E9mo',
+    number: '10'
+  }
 };
 
 export function usePreviewState() {
@@ -41,7 +47,10 @@ export function usePreviewState() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  const updateConfiguration = (key: keyof PreviewConfiguration, value: string | number) => {
+  const updateConfiguration = (
+    key: keyof PreviewConfiguration,
+    value: string | number | PreviewConfiguration['pokemonReplacements']
+  ) => {
     setConfiguration((current) => ({ ...current, [key]: value }));
     vscodeApi.postMessage({ type: 'updateConfig', key, value });
   };

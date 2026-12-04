@@ -1,71 +1,105 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { PokemonPreviewType, PokemonWindow } from '../../../src/types';
+import type { PokemonPreviewType, PokemonReplacementPatterns, PokemonWindow } from '../../../src/types';
 import { POKEMON_GEN2_CHAR_MAP } from '../../charmaps/pokemon/gen2';
 import { getPokemonAssetUri } from '../../utils/spriteUtils';
 
 export interface NormalizedPokemonText {
   text: string;
   highlighted: boolean[];
+  prompts: boolean[];
 }
 
-export function normalizeTextWithHighlights(text: string): NormalizedPokemonText {
-  const pattern = /#|(\{PLAYER\}|<PLAYER>)|(\{STRBUF\}|<STRBUF>)|(\{NUM\}|<NUM>)/gi;
+const defaultReplacements: PokemonReplacementPatterns = {
+  pokemonName: 'POK\u00E9',
+  playerName: 'NmJogad',
+  stringBuffer: 'ItemOuPok\u00E9mo',
+  number: '10'
+};
+
+export function normalizeTextWithHighlights(
+  text: string,
+  replacements: PokemonReplacementPatterns = defaultReplacements
+): NormalizedPokemonText {
+  const pattern = /(\{PROMPT\})|(<PK><MN>)|#|(\{PLAYER\}|<PLAYER>)|(\{STRBUF\}|<STRBUF>|%s)|(\{NUM\}|<NUM>|%d)/gi;
   const parts: string[] = [];
   const highlighted: boolean[] = [];
+  const prompts: boolean[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  const append = (value: string, isHighlighted: boolean) => {
+  const append = (value: string, isHighlighted: boolean, isPrompt = false) => {
     parts.push(value);
     highlighted.push(...Array.from(value).map(() => isHighlighted));
+    prompts.push(...Array.from(value).map(() => isPrompt));
   };
 
   while ((match = pattern.exec(text)) !== null) {
     append(text.slice(lastIndex, match.index), false);
-    append(match[0] === '#' ? 'POK\u00E9' : match[1] ? 'NmJogad' : match[2] ? 'ItemOuPok\u00E9mo' : '10', match[0] !== '#');
+    if (match[1]) {
+      append('\u2304', false, true);
+    } else if (match[2]) {
+      append('PkMn', false);
+    } else {
+      const replacement = match[0] === '#'
+        ? replacements.pokemonName
+        : match[3]
+          ? replacements.playerName
+          : match[4]
+            ? replacements.stringBuffer
+            : replacements.number;
+      append(replacement, match[0] !== '#');
+    }
     lastIndex = pattern.lastIndex;
   }
 
   append(text.slice(lastIndex), false);
-  return { text: parts.join(''), highlighted };
+  return { text: parts.join(''), highlighted, prompts };
 }
 
-export function normalizeText(text: string): string {
-  return normalizeTextWithHighlights(text).text;
+export function normalizeText(
+  text: string,
+  replacements: PokemonReplacementPatterns = defaultReplacements
+): string {
+  return normalizeTextWithHighlights(text, replacements).text;
 }
 
-const PokemonLine: React.FC<{ text: string; vwf: boolean }> = ({ text, vwf }) => {
-  const normalized = normalizeTextWithHighlights(text);
+const PokemonLine: React.FC<{
+  text: string;
+  vwf: boolean;
+  replacements: PokemonReplacementPatterns;
+}> = ({ text, vwf, replacements }) => {
+  const normalized = normalizeTextWithHighlights(text, replacements);
 
   if (vwf) {
     const characters = Array.from(normalized.text);
     const parts: React.ReactNode[] = [];
-    let plainText = '';
-    let highlightedText = '';
-    let highlighted = false;
+    let segmentText = '';
+    let segmentType: 'plain' | 'highlighted' | 'prompt' = 'plain';
 
     const flush = () => {
-      if (plainText) {
-        parts.push(plainText);
-        plainText = '';
-      }
-      if (highlightedText) {
-        parts.push(<span className="pokemon-vwf-placeholder" key={parts.length}>{highlightedText}</span>);
-        highlightedText = '';
+      if (segmentText) {
+        if (segmentType === 'prompt') {
+          for (let index = 0; index < Array.from(segmentText).length; index++) {
+            parts.push(<span className="pokemon-prompt" aria-hidden="true" key={parts.length} />);
+          }
+        } else if (segmentType === 'highlighted') {
+          parts.push(<span className="pokemon-vwf-placeholder" key={parts.length}>{segmentText}</span>);
+        } else {
+          parts.push(segmentText);
+        }
+        segmentText = '';
       }
     };
 
     characters.forEach((character, index) => {
-      const characterHighlighted = normalized.highlighted[index];
-      if (characterHighlighted !== highlighted) {
+      const characterType = normalized.prompts[index]
+        ? 'prompt'
+        : normalized.highlighted[index] ? 'highlighted' : 'plain';
+      if (characterType !== segmentType) {
         flush();
-        highlighted = characterHighlighted;
+        segmentType = characterType;
       }
-      if (highlighted) {
-        highlightedText += character;
-      } else {
-        plainText += character;
-      }
+      segmentText += character;
     });
     flush();
 
@@ -75,6 +109,10 @@ const PokemonLine: React.FC<{ text: string; vwf: boolean }> = ({ text, vwf }) =>
   return (
     <div className="pokemon-line">
       {Array.from(normalized.text).map((character, index) => {
+        if (normalized.prompts[index]) {
+          return <span className="pokemon-char pokemon-prompt" aria-hidden="true" key={`prompt-${index}`} />;
+        }
+
         const position = POKEMON_GEN2_CHAR_MAP[character];
         const highlighted = normalized.highlighted[index];
 
@@ -116,7 +154,11 @@ function groupPokemonWindows(windows: PokemonWindow[]): PokemonWindow[][] {
   }, []);
 }
 
-const PokemonWindow: React.FC<{ windows: PokemonWindow[]; vwf: boolean }> = ({ windows, vwf }) => {
+const PokemonWindow: React.FC<{
+  windows: PokemonWindow[];
+  vwf: boolean;
+  replacements: PokemonReplacementPatterns;
+}> = ({ windows, vwf, replacements }) => {
   const lineCount = windows.reduce((count, window) => count + window.lines.slice(0, 2).length, 0);
   const bodyHeight = Math.max(32, lineCount * 16);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -177,7 +219,12 @@ const PokemonWindow: React.FC<{ windows: PokemonWindow[]; vwf: boolean }> = ({ w
                 </div>
               )}
               {lines.map((line, lineIndex) => (
-                <PokemonLine text={line} vwf={vwf} key={`${windowIndex}-${lineIndex}`} />
+                <PokemonLine
+                  text={line}
+                  vwf={vwf}
+                  replacements={replacements}
+                  key={`${windowIndex}-${lineIndex}`}
+                />
               ))}
             </React.Fragment>
           );
@@ -195,7 +242,8 @@ export const PokemonPreview: React.FC<{
   windows: PokemonWindow[];
   previewType: PokemonPreviewType;
   zoom: number;
-}> = ({ windows, previewType, zoom }) => {
+  replacements: PokemonReplacementPatterns;
+}> = ({ windows, previewType, zoom, replacements }) => {
   const vwf = previewType === 'pokemon_vwf_gen1recomp'
     || previewType === 'pokemon_gen2_vwf_asm'
     || previewType === 'pokemon_gen2_vwf_lua';
@@ -206,7 +254,7 @@ export const PokemonPreview: React.FC<{
       style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
     >
       {groupPokemonWindows(windows).map((group, index) => (
-        <PokemonWindow windows={group} vwf={vwf} key={index} />
+        <PokemonWindow windows={group} vwf={vwf} replacements={replacements} key={index} />
       ))}
     </div>
   );

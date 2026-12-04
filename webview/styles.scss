@@ -26,6 +26,53 @@
     padding: 3px 4px;
   }
 
+  .replacement-patterns {
+    margin-bottom: 12px;
+  }
+
+  .replacement-patterns summary {
+    padding: 6px 8px;
+    color: var(--vscode-sideBarSectionHeader-foreground, var(--vscode-foreground));
+    background: var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background));
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .replacement-patterns summary:hover {
+    background: var(--vscode-list-hoverBackground);
+  }
+
+  .replacement-patterns[open] summary {
+    margin-bottom: 8px;
+  }
+
+  .replacement-patterns-fields {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--vscode-panel-border);
+    box-sizing: border-box;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: var(--vscode-descriptionForeground);
+      font-size: 11px;
+    }
+
+    input {
+      width: 100%;
+      padding: 3px 4px;
+      color: var(--vscode-input-foreground);
+      background: var(--vscode-input-background);
+      border: 1px solid var(--vscode-input-border, transparent);
+      box-sizing: border-box;
+    }
+  }
+
   .preview-message {
     padding: 10px;
     color: var(--vscode-descriptionForeground);

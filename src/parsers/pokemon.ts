@@ -9,19 +9,30 @@ type Token = { kind: 'text' | 'line' | 'cont' | 'para'; text?: string };
 
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
-  const pattern = /\\(011|012|n)|([^\\]+)/g;
+  const pattern = /\\(011|012|n|f)|<NEXT>/gi;
   let match: RegExpExecArray | null;
+  let lastIndex = 0;
 
   while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ kind: 'text', text: text.slice(lastIndex, match.index) });
+    }
+
     if (match[1] === '011') {
       tokens.push({ kind: 'cont' });
     } else if (match[1] === '012') {
       tokens.push({ kind: 'para' });
-    } else if (match[1] === 'n') {
+    } else if (match[1] === 'n' || match[0].toUpperCase() === '<NEXT>') {
       tokens.push({ kind: 'line' });
-    } else if (match[2]) {
-      tokens.push({ kind: 'text', text: match[2] });
+    } else if (match[1] === 'f') {
+      tokens.push({ kind: 'cont' });
     }
+
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    tokens.push({ kind: 'text', text: text.slice(lastIndex) });
   }
 
   return tokens;
@@ -105,7 +116,7 @@ export function parsePokemonAsmBlock(lines: string[], currentLine: number): Poke
       if (kind === 'cont' || kind === 'para') {
         tokens.push({ kind });
       }
-      tokens.push({ kind: 'text', text });
+      tokens.push(...tokenize(text));
       tokens.push({ kind: 'line' });
     }
   }

@@ -202,6 +202,58 @@ export const App: React.FC = () => {
         )}
       </div>
 
+      {isPokemon && (
+        <details className="replacement-patterns">
+          <summary>Pokemon replacement patterns</summary>
+          <fieldset className="replacement-patterns-fields">
+            <label>
+              <span>Pokémon (#)</span>
+              <input
+                type="text"
+                value={configuration.pokemonReplacements.pokemonName}
+                onChange={(event) => updateConfiguration('pokemonReplacements', {
+                  ...configuration.pokemonReplacements,
+                  pokemonName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>Player ({'{PLAYER}'} / {'<PLAYER>'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonReplacements.playerName}
+                onChange={(event) => updateConfiguration('pokemonReplacements', {
+                  ...configuration.pokemonReplacements,
+                  playerName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>String buffer ({'{STRBUF}'} / {'<STRBUF>'} / %s)</span>
+              <input
+                type="text"
+                value={configuration.pokemonReplacements.stringBuffer}
+                onChange={(event) => updateConfiguration('pokemonReplacements', {
+                  ...configuration.pokemonReplacements,
+                  stringBuffer: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>Number ({'{NUM}'} / {'<NUM>'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonReplacements.number}
+                onChange={(event) => updateConfiguration('pokemonReplacements', {
+                  ...configuration.pokemonReplacements,
+                  number: event.target.value
+                })}
+              />
+            </label>
+          </fieldset>
+        </details>
+      )}
+
       {preview.status === 'ready' && isMmbn && (
         <MmbnPreview
           strings={preview.strings}
@@ -236,6 +288,7 @@ export const App: React.FC = () => {
             : [])}
           previewType={configuration.pokemonPreviewType}
           zoom={configuration.zoom}
+          replacements={configuration.pokemonReplacements}
         />
       )}
 

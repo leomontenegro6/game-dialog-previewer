@@ -2,7 +2,7 @@
   "name": "game-dialog-previewer",
   "displayName": "Game Dialog Previewer",
   "description": "Preview game dialogue from supported localization scripts in VS Code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "SolidOne",
   "repository": "https://github.com/leomontenegro6/game-dialog-previewer",
   "engines": {
@@ -131,6 +131,39 @@
             "VWF Fusion Pixel font (Gen1/Gen2; .asm or .lua)"
           ],
           "description": "Preview format for Pokemon dialogue"
+        },
+        "gameDialogPreviewer.pokemonReplacements": {
+          "type": "object",
+          "default": {
+            "pokemonName": "POK\u00E9",
+            "playerName": "NmJogad",
+            "stringBuffer": "ItemOuPok\u00E9mo",
+            "number": "10"
+          },
+          "properties": {
+            "pokemonName": {
+              "type": "string",
+              "default": "POK\u00E9",
+              "description": "Replacement for #"
+            },
+            "playerName": {
+              "type": "string",
+              "default": "NmJogad",
+              "description": "Replacement for PLAYER tags"
+            },
+            "stringBuffer": {
+              "type": "string",
+              "default": "ItemOuPok\u00E9mo",
+              "description": "Replacement for STRBUF tags and %s"
+            },
+            "number": {
+              "type": "string",
+              "default": "10",
+              "description": "Replacement for NUM tags"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Replacement values for Pokemon dialogue patterns"
         }
       }
     }
