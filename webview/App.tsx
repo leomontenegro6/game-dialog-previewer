@@ -3,6 +3,7 @@ import { DialogPreview } from './components/Preview/DialogPreview';
 import { CastlevaniaPreview } from './components/Preview/CastlevaniaPreview';
 import { PokemonPreview } from './components/Preview/PokemonPreview';
 import { MmbnPreview } from './components/Preview/MmbnPreview';
+import { autoAdjustPokemonLuaText, createPokemonTextMeasurer } from './utils/pokemonAutoAdjust';
 import { usePreviewState } from './usePreviewState';
 
 const gameOptions = [
@@ -72,7 +73,17 @@ function getExpectedFormat(game: string): string {
 }
 
 export const App: React.FC = () => {
-  const { configuration, preview, initialized, updateConfiguration } = usePreviewState();
+  const {
+    configuration,
+    preview,
+    initialized,
+    updateConfiguration,
+    pokemonAutoAdjustRequest,
+    pokemonAutoAdjustStatus,
+    requestPokemonAutoAdjust,
+    showPokemonAutoAdjustMessage
+  } = usePreviewState();
+  const [autoAdjustCalculating, setAutoAdjustCalculating] = React.useState(false);
   const game = configuration.game;
   const isMmbn = game.startsWith('mmbn');
   const isMetroid = game.startsWith('mzm-') || game.startsWith('mf-');
@@ -105,6 +116,44 @@ export const App: React.FC = () => {
       updateConfiguration('mmbnPreviewType', newPreviewOptions[0].value);
     }
   };
+
+  const runPokemonAutoAdjust = async () => {
+    const autoAdjustContext = preview.pokemonAutoAdjust;
+    if (!autoAdjustContext) {
+      showPokemonAutoAdjustMessage('Place the cursor inside a Pokemon Lua entry before running Auto-Adjust.', false);
+      return;
+    }
+
+    setAutoAdjustCalculating(true);
+    let measurer: Awaited<ReturnType<typeof createPokemonTextMeasurer>> | undefined;
+    try {
+      measurer = await createPokemonTextMeasurer();
+      const adjustedText = autoAdjustPokemonLuaText(
+        autoAdjustContext.sourceText,
+        configuration.pokemonReplacements,
+        measurer.measure,
+        measurer.maxWidth
+      );
+      if (adjustedText === autoAdjustContext.sourceText) {
+        showPokemonAutoAdjustMessage('The text already fits within the VWF line width.', true);
+        return;
+      }
+
+      requestPokemonAutoAdjust(autoAdjustContext, adjustedText);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      showPokemonAutoAdjustMessage(`Auto-Adjust failed: ${detail}`, false);
+    } finally {
+      measurer?.dispose();
+      setAutoAdjustCalculating(false);
+    }
+  };
+
+  React.useEffect(() => {
+    if (pokemonAutoAdjustRequest > 0) {
+      void runPokemonAutoAdjust();
+    }
+  }, [pokemonAutoAdjustRequest]);
 
   if (!initialized) {
     return <main className="app-shell">Loading preview settings...</main>;
@@ -290,6 +339,33 @@ export const App: React.FC = () => {
           zoom={configuration.zoom}
           replacements={configuration.pokemonReplacements}
         />
+      )}
+      {preview.status === 'ready'
+        && isPokemon
+        && configuration.pokemonPreviewType === 'pokemon_vwf_gen1recomp'
+        && preview.pokemonAutoAdjust && (
+        <div className="pokemon-auto-adjust">
+          <button
+            type="button"
+            className="pokemon-auto-adjust-button"
+            onClick={() => void runPokemonAutoAdjust()}
+            disabled={autoAdjustCalculating || pokemonAutoAdjustStatus.state === 'pending'}
+            title="Reflows dialogue lines to fit the VWF width. Shortcut: Ctrl+Alt+A"
+            aria-label="Auto-Adjust dialogue lines to fit the VWF width (Ctrl+Alt+A)"
+          >
+            {autoAdjustCalculating
+              ? 'Calculating…'
+              : pokemonAutoAdjustStatus.state === 'pending' ? 'Applying…' : 'Auto-Adjust'}
+          </button>
+          {pokemonAutoAdjustStatus.message && (
+            <div
+              className={`pokemon-auto-adjust-message pokemon-auto-adjust-message--${pokemonAutoAdjustStatus.state}`}
+              role="status"
+            >
+              {pokemonAutoAdjustStatus.message}
+            </div>
+          )}
+        </div>
       )}
 
       {preview.status !== 'ready' && (

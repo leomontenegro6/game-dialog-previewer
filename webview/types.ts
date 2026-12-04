@@ -32,6 +32,8 @@ export interface WebviewInitialization {
 export type PreviewMessage =
   | { type: 'initialize'; configuration: PreviewConfiguration; preview: PreviewData }
   | { type: 'configuration'; data: PreviewConfiguration }
-  | { type: 'preview'; data: PreviewData };
+  | { type: 'preview'; data: PreviewData }
+  | { type: 'pokemonAutoAdjustResult'; requestId: number; success: boolean; detail: string }
+  | { type: 'runPokemonAutoAdjust' };
 
 export type SelectedGame = GameId;

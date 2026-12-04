@@ -73,6 +73,40 @@
     }
   }
 
+  .pokemon-auto-adjust {
+    margin-top: 12px;
+  }
+
+  .pokemon-auto-adjust-button {
+    padding: 4px 10px;
+    color: var(--vscode-button-foreground);
+    background: var(--vscode-button-background);
+    border: 0;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--vscode-button-hoverBackground);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .pokemon-auto-adjust-message {
+    margin-top: 6px;
+    font-size: 11px;
+
+    &--error {
+      color: var(--vscode-errorForeground);
+    }
+
+    &--success {
+      color: var(--vscode-descriptionForeground);
+    }
+  }
+
   .preview-message {
     padding: 10px;
     color: var(--vscode-descriptionForeground);

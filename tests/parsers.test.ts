@@ -3,9 +3,14 @@ import test from 'node:test';
 import { parseCastlevaniaBlock } from '../src/parsers/castlevania';
 import { parseMetroidBlock } from '../src/parsers/metroid';
 import { parseMmbnBlock } from '../src/parsers/mmbn';
-import { parsePokemonBlock } from '../src/parsers/pokemon';
+import { findPokemonLuaEntry, parsePokemonBlock } from '../src/parsers/pokemon';
 import { POKEMON_GEN2_CHAR_MAP } from '../webview/charmaps/pokemon/gen2';
-import { normalizeText, normalizeTextWithHighlights } from '../webview/components/Preview/PokemonPreview';
+import { getPokemonPreviewSize, normalizeText, normalizeTextWithHighlights } from '../webview/components/Preview/PokemonPreview';
+import {
+  autoAdjustPokemonLuaText,
+  getPokemonVwfSafeWidth,
+  isPokemonLineOverflowing
+} from '../webview/utils/pokemonAutoAdjust';
 
 test('MMBN parser extracts multiple messages and multiline text', () => {
   const lines = ['{', '"First message"', 'clearMsg', '"""', 'Second', 'message', '"""', '}'];
@@ -99,6 +104,21 @@ test('Pokemon Lua parser converts escaped control tags', () => {
   });
 });
 
+test('Pokemon Lua parser exposes the quoted value range for safe edits', () => {
+  const entry = findPokemonLuaEntry(
+    ['["example"] = "First\\nSecond",'],
+    0
+  );
+
+  assert.deepEqual(entry, {
+    blockName: 'example',
+    sourceText: 'First\\nSecond',
+    contentStart: 15,
+    contentEnd: 28,
+    lineNumber: 0
+  });
+});
+
 test('Pokemon parsers treat NEXT as a line break and form feed as a continuation', () => {
   assert.deepEqual(parsePokemonBlock(
     ['Text_Example:', '  text "First<NEXT>Second\\fContinued"', '  done'],
@@ -165,6 +185,70 @@ test('Pokemon prompt tag displays a downward chevron', () => {
   assert.equal(normalized.highlighted.at(-1), false);
 });
 
+test('Pokemon Auto-Adjust removes old line markers and retains paragraph blocks', () => {
+  const result = autoAdjustPokemonLuaText(
+    'ABCDE\\nFG\\011HI\\012JKL',
+    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+    (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
+    3
+  );
+
+  assert.equal(result, 'ABC\\nDE\\011FG\\011HI\\012JKL');
+});
+
+test('Pokemon VWF Auto-Adjust leaves a three-pixel safety margin', () => {
+  assert.equal(getPokemonVwfSafeWidth(144), 141);
+});
+
+test('Pokemon VWF overflow warning compares actual content width against the safe width', () => {
+  assert.equal(isPokemonLineOverflowing(60, 144, true), false);
+  assert.equal(isPokemonLineOverflowing(141, 144, true), false);
+  assert.equal(isPokemonLineOverflowing(142, 144, true), true);
+  assert.equal(isPokemonLineOverflowing(120, 144, true, 2), false);
+  assert.equal(isPokemonLineOverflowing(284, 144, true, 2), true);
+
+  assert.equal(isPokemonLineOverflowing(145, 144, false), false);
+  assert.equal(isPokemonLineOverflowing(146, 144, false), true);
+});
+
+test('Pokemon Auto-Adjust keeps spaces at old breaks and removes spaces at new breaks', () => {
+  const result = autoAdjustPokemonLuaText(
+    'Um #MON pode\\nser capaz de mover\\011isto.\\012Deseja usar a\\nSUPERFOR\u00C7A?',
+    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+    (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
+    16
+  );
+
+  assert.equal(
+    result,
+    'Um #MON pode\\nser capaz de\\011mover isto.\\012Deseja usar a\\nSUPERFOR\u00C7A?'
+  );
+  assert.equal(/ (?=\\n|\\011)|(?:\\n|\\011) /.test(result), false);
+});
+
+test('Pokemon Auto-Adjust measures replacement values while preserving their tags', () => {
+  const result = autoAdjustPokemonLuaText(
+    'A{PLAYER}BCD',
+    { pokemonName: 'POK\u00E9', playerName: 'Sam', stringBuffer: 'Item', number: '10' },
+    (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
+    3
+  );
+
+  assert.equal(result, 'A\\n{PLAYER}\\011BCD');
+});
+
+test('Pokemon Auto-Adjust rejects unsupported Lua escapes instead of rewriting them', () => {
+  assert.throws(
+    () => autoAdjustPokemonLuaText(
+      'Text\\xFF',
+      { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+      (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
+      10
+    ),
+    /Unsupported Lua escape sequence/
+  );
+});
+
 test('Pokemon text normalization marks only replaced variables for highlighting', () => {
   const normalized = normalizeTextWithHighlights('Oi {PLAYER}! <STRBUF> #MON');
   assert.equal(normalized.text, 'Oi NmJogad! ItemOuPok\u00E9mo POK\u00E9MON');
@@ -173,4 +257,15 @@ test('Pokemon text normalization marks only replaced variables for highlighting'
   assert.deepEqual(normalized.highlighted.slice(10, 12), [false, false]);
   assert.equal(normalized.highlighted.slice(12, 24).every(Boolean), true);
   assert.equal(normalized.highlighted.slice(24).every((value) => !value), true);
+});
+
+test('Pokemon preview reserves its full scaled height for following controls', () => {
+  const windows = [
+    { lines: ['First', 'Second'], continuation: false },
+    { lines: ['Continued'], continuation: true },
+    { lines: ['New paragraph'], continuation: false }
+  ];
+
+  assert.deepEqual(getPokemonPreviewSize(windows, 1), { width: 160, height: 112 });
+  assert.deepEqual(getPokemonPreviewSize(windows, 2), { width: 320, height: 224 });
 });

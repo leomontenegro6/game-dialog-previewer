@@ -13,6 +13,8 @@ Ela adiciona uma sidebar à esquerda, que quando ativa, exibe uma área que escu
 
 Na prévia de Pokémon, as tags `#`, `{PLAYER}`/`<PLAYER>`, `{STRBUF}`/`<STRBUF>`/`%s` e `{NUM}`/`<NUM>`/`%d` são substituídas por valores editáveis em **Show replacement patterns**. `{PROMPT}` é exibida como um chevron para baixo, e `<PK><MN>` como `PkMn`. As alterações ficam salvas nas configurações da extensão. `<NEXT>` cria uma nova linha e `\f` cria uma janela de continuação (`\011`).
 
+No tipo de prévia VWF, arquivos `.lua` também oferecem **Auto-Adjust** abaixo da prévia ou pelo atalho `Ctrl+Alt+A` no editor. O recurso recalcula `\n` e `\011` pela largura da fonte Fusion Pixel, deixando uma margem de segurança de 3 px, preserva os blocos separados por `\012` e aplica o resultado como uma edição única, que pode ser desfeita no VS Code. A prévia marca em vermelho linhas VWF que ultrapassam esse limite seguro; a fonte original não usa essa margem.
+
 # Como utilizar
 
 Baixe o arquivo "game-dialog-previewer-0.0.1.vsix" e [instale-o manualmente no seu VSCode](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix).

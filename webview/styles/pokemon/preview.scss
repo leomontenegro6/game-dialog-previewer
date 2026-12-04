@@ -4,7 +4,14 @@
   font-display: block;
 }
 
+.pokemon-preview-frame {
+  position: relative;
+}
+
 .pokemon-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 160px;
   image-rendering: pixelated;
   font-size: 0;
@@ -119,7 +126,10 @@
 }
 
 .pokemon-prompt {
+  display: inline-block;
   position: relative;
+  width: 8px;
+  height: 8px;
   vertical-align: middle;
   background: none;
 

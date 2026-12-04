@@ -41,12 +41,22 @@ export interface PreviewData {
   strings: string[];
   expectedExtension?: string;
   pokemonWindows?: PokemonWindow[];
+  pokemonAutoAdjust?: PokemonAutoAdjustContext;
 }
 
 export interface PokemonWindow {
   lines: string[];
   continuation: boolean;
   invalidLineBreak?: boolean;
+}
+
+export interface PokemonAutoAdjustContext {
+  uri: string;
+  documentVersion: number;
+  startOffset: number;
+  endOffset: number;
+  sourceText: string;
+  lineNumber: number;
 }
 
 export interface PreviewConfiguration {

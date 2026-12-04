@@ -12,7 +12,8 @@
     "Visualization"
   ],
   "activationEvents": [
-    "onView:gameDialogPreviewer.preview"
+    "onView:gameDialogPreviewer.preview",
+    "onCommand:gameDialogPreviewer.autoAdjustPokemon"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -38,6 +39,17 @@
       {
         "command": "gameDialogPreviewer.refresh",
         "title": "Refresh Game Dialog Preview"
+      },
+      {
+        "command": "gameDialogPreviewer.autoAdjustPokemon",
+        "title": "Auto-Adjust Pokemon VWF Lua Dialogue"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "gameDialogPreviewer.autoAdjustPokemon",
+        "key": "ctrl+alt+a",
+        "when": "editorTextFocus && resourceExtname == .lua"
       }
     ],
     "configuration": {

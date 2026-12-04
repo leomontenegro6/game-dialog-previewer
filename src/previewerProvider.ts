@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { PokemonReplacementPatterns, PreviewConfiguration, PreviewData, isGameId } from './types';
+import { PokemonAutoAdjustContext, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, isGameId } from './types';
 
 const mmbnPreviewTypes = [
   'mmbn1_dialogues',
@@ -55,6 +55,24 @@ function isPokemonReplacementPatterns(value: unknown): value is PokemonReplaceme
     && typeof value.number === 'string';
 }
 
+function isPokemonAutoAdjustContext(value: unknown): value is PokemonAutoAdjustContext {
+  return isRecord(value)
+    && typeof value.uri === 'string'
+    && typeof value.documentVersion === 'number'
+    && Number.isInteger(value.documentVersion)
+    && value.documentVersion >= 0
+    && typeof value.startOffset === 'number'
+    && Number.isInteger(value.startOffset)
+    && value.startOffset >= 0
+    && typeof value.endOffset === 'number'
+    && Number.isInteger(value.endOffset)
+    && value.endOffset >= value.startOffset
+    && typeof value.sourceText === 'string'
+    && typeof value.lineNumber === 'number'
+    && Number.isInteger(value.lineNumber)
+    && value.lineNumber >= 0;
+}
+
 function isConfigurationMessage(value: unknown): value is ConfigurationMessage {
   if (!isRecord(value) || value.type !== 'updateConfig') {
     return false;
@@ -88,6 +106,21 @@ function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean
   }
 }
 
+interface PokemonAutoAdjustMessage {
+  type: 'applyPokemonAutoAdjust';
+  requestId: number;
+  context: PokemonAutoAdjustContext;
+  adjustedText: string;
+}
+
+function isPokemonAutoAdjustMessage(value: unknown): value is PokemonAutoAdjustMessage {
+  return isRecord(value)
+    && value.type === 'applyPokemonAutoAdjust'
+    && Number.isInteger(value.requestId)
+    && isPokemonAutoAdjustContext(value.context)
+    && typeof value.adjustedText === 'string';
+}
+
 export class PreviewerProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'gameDialogPreviewer.preview';
 
@@ -101,7 +134,11 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
     private readonly onConfigurationChange: (
       key: ConfigurationMessage['key'],
       value: string | number | PokemonReplacementPatterns
-    ) => void
+    ) => void,
+    private readonly onPokemonAutoAdjust: (
+      context: PokemonAutoAdjustContext,
+      adjustedText: string
+    ) => Promise<string>
   ) {
     this.configuration = configuration;
     this.preview = {
@@ -122,6 +159,24 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
     const messageListener = view.webview.onDidReceiveMessage((message: unknown) => {
       if (isRecord(message) && message.type === 'ready') {
         this.sendInitialState();
+        return;
+      }
+
+      if (isPokemonAutoAdjustMessage(message)) {
+        void this.onPokemonAutoAdjust(message.context, message.adjustedText).then(
+          (detail) => this.postMessage({
+            type: 'pokemonAutoAdjustResult',
+            requestId: message.requestId,
+            success: true,
+            detail
+          }),
+          (error: unknown) => this.postMessage({
+            type: 'pokemonAutoAdjustResult',
+            requestId: message.requestId,
+            success: false,
+            detail: error instanceof Error ? error.message : String(error)
+          })
+        );
         return;
       }
 
@@ -155,6 +210,15 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
       type: 'preview',
       data: preview
     });
+  }
+
+  public requestPokemonAutoAdjust(): boolean {
+    if (!this.view) {
+      return false;
+    }
+
+    this.postMessage({ type: 'runPokemonAutoAdjust' });
+    return true;
   }
 
   private sendInitialState(): void {

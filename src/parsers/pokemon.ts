@@ -5,6 +5,13 @@ export interface PokemonDialog {
   windows: PokemonWindow[];
 }
 
+export interface PokemonLuaEntry {
+  blockName: string;
+  sourceText: string;
+  contentStart: number;
+  contentEnd: number;
+}
+
 type Token = { kind: 'text' | 'line' | 'cont' | 'para'; text?: string };
 
 function tokenize(text: string): Token[] {
@@ -124,21 +131,32 @@ export function parsePokemonAsmBlock(lines: string[], currentLine: number): Poke
   return { blockName, windows: buildWindows(tokens) };
 }
 
-export function parsePokemonLuaBlock(lines: string[], currentLine: number): PokemonDialog {
-  let entryLine = -1;
-  let blockName: string | null = null;
-
+export function findPokemonLuaEntry(lines: string[], currentLine: number): (PokemonLuaEntry & { lineNumber: number }) | null {
   for (let line = currentLine; line >= 0; line--) {
     const entry = lines[line].match(/^\s*\["([^"]+)"\]\s*=\s*"((?:\\.|[^"\\])*)"/);
     if (entry) {
-      entryLine = line;
-      blockName = entry[1];
-      const text = decodeQuotedText(entry[2]);
-      return { blockName, windows: buildWindows(tokenize(text)) };
+      const contentStart = entry[0].length - entry[2].length - 1;
+      return {
+        blockName: entry[1],
+        sourceText: entry[2],
+        contentStart,
+        contentEnd: contentStart + entry[2].length,
+        lineNumber: line
+      };
     }
   }
 
-  return { blockName: entryLine >= 0 ? blockName : null, windows: [] };
+  return null;
+}
+
+export function parsePokemonLuaBlock(lines: string[], currentLine: number): PokemonDialog {
+  const entry = findPokemonLuaEntry(lines, currentLine);
+  if (!entry) {
+    return { blockName: null, windows: [] };
+  }
+
+  const text = decodeQuotedText(entry.sourceText);
+  return { blockName: entry.blockName, windows: buildWindows(tokenize(text)) };
 }
 
 export function parsePokemonBlock(

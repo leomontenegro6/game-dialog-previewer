@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PokemonPreviewType, PokemonReplacementPatterns, PokemonWindow } from '../../../src/types';
 import { POKEMON_GEN2_CHAR_MAP } from '../../charmaps/pokemon/gen2';
+import { isPokemonLineOverflowing } from '../../utils/pokemonAutoAdjust';
 import { getPokemonAssetUri } from '../../utils/spriteUtils';
 
 export interface NormalizedPokemonText {
@@ -154,6 +155,16 @@ function groupPokemonWindows(windows: PokemonWindow[]): PokemonWindow[][] {
   }, []);
 }
 
+export function getPokemonPreviewSize(windows: PokemonWindow[], zoom: number): { width: number; height: number } {
+  const height = groupPokemonWindows(windows).reduce((total, group) => {
+    const lineCount = group.reduce((count, window) => count + window.lines.slice(0, 2).length, 0);
+    const bodyHeight = Math.max(32, lineCount * 16);
+    return total + 16 + bodyHeight;
+  }, 0);
+
+  return { width: 160 * zoom, height: height * zoom };
+}
+
 const PokemonWindow: React.FC<{
   windows: PokemonWindow[];
   vwf: boolean;
@@ -182,8 +193,19 @@ const PokemonWindow: React.FC<{
     }
 
     const updateOverflow = () => {
-      const overflowing = Array.from(body.querySelectorAll<HTMLElement>('.pokemon-line'))
-        .some((line) => line.scrollWidth > line.clientWidth + 1);
+      const overflowing = Array.from(body.querySelectorAll<HTMLElement>('.pokemon-line')).some((line) => {
+        let contentWidth = line.scrollWidth;
+        let scale = 1;
+        if (vwf) {
+          const range = document.createRange();
+          range.selectNodeContents(line);
+          contentWidth = range.getBoundingClientRect().width;
+          scale = line.clientWidth > 0
+            ? line.getBoundingClientRect().width / line.clientWidth
+            : 1;
+        }
+        return isPokemonLineOverflowing(contentWidth, line.clientWidth, vwf, scale);
+      });
       setOverflowRight(overflowing);
     };
 
@@ -247,15 +269,18 @@ export const PokemonPreview: React.FC<{
   const vwf = previewType === 'pokemon_vwf_gen1recomp'
     || previewType === 'pokemon_gen2_vwf_asm'
     || previewType === 'pokemon_gen2_vwf_lua';
+  const previewSize = getPokemonPreviewSize(windows, zoom);
 
   return (
-    <div
-      className={`pokemon-preview${vwf ? ' pokemon-vwf-preview' : ''}`}
-      style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
-    >
-      {groupPokemonWindows(windows).map((group, index) => (
-        <PokemonWindow windows={group} vwf={vwf} replacements={replacements} key={index} />
-      ))}
+    <div className="pokemon-preview-frame" style={previewSize}>
+      <div
+        className={`pokemon-preview${vwf ? ' pokemon-vwf-preview' : ''}`}
+        style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
+      >
+        {groupPokemonWindows(windows).map((group, index) => (
+          <PokemonWindow windows={group} vwf={vwf} replacements={replacements} key={index} />
+        ))}
+      </div>
     </div>
   );
 };

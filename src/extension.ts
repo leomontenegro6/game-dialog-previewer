@@ -2,10 +2,10 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { parseCastlevaniaBlock } from './parsers/castlevania';
 import { parseMetroidBlock } from './parsers/metroid';
-import { parsePokemonBlock } from './parsers/pokemon';
+import { findPokemonLuaEntry, parsePokemonBlock } from './parsers/pokemon';
 import { parseMmbnBlock } from './parsers/mmbn';
 import { PreviewerProvider } from './previewerProvider';
-import { GameId, MetroidFontType, PokemonPreviewType, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
+import { GameId, MetroidFontType, PokemonAutoAdjustContext, PokemonPreviewType, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
 
 const defaultConfiguration: PreviewConfiguration = {
   game: 'mmbn1',
@@ -172,13 +172,31 @@ function createPreview(
       currentLine,
       extension === '.lua' ? 'lua' : 'asm'
     );
+    const luaEntry = extension === '.lua'
+      && pokemonPreviewType === 'pokemon_vwf_gen1recomp'
+      ? findPokemonLuaEntry(lines, currentLine)
+      : null;
+    let pokemonAutoAdjust: PokemonAutoAdjustContext | undefined;
+    if (luaEntry) {
+      const lineStart = editor.document.offsetAt(new vscode.Position(luaEntry.lineNumber, 0));
+      pokemonAutoAdjust = {
+        uri: editor.document.uri.toString(),
+        documentVersion: editor.document.version,
+        startOffset: lineStart + luaEntry.contentStart,
+        endOffset: lineStart + luaEntry.contentEnd,
+        sourceText: luaEntry.sourceText,
+        lineNumber: luaEntry.lineNumber
+      };
+    }
+
     return {
       status: block.blockName && block.windows.length > 0 ? 'ready' : 'no-block',
       game,
       fileName,
       blockName: block.blockName ?? undefined,
       strings: block.windows.flatMap((window) => window.lines),
-      pokemonWindows: block.windows
+      pokemonWindows: block.windows,
+      pokemonAutoAdjust
     };
   }
 
@@ -227,6 +245,61 @@ export function activate(context: vscode.ExtensionContext): void {
           const detail = error instanceof Error ? error.message : String(error);
           void vscode.window.showErrorMessage(`Could not save preview settings: ${detail}`);
         });
+    },
+    async (autoAdjustContext, adjustedText) => {
+      const editor = vscode.window.activeTextEditor;
+      const currentConfiguration = getConfiguration();
+      if (
+        !editor
+        || editor.document.uri.toString() !== autoAdjustContext.uri
+        || editor.document.version !== autoAdjustContext.documentVersion
+        || editor.selection.active.line !== autoAdjustContext.lineNumber
+        || currentConfiguration.game !== 'pokemon'
+        || currentConfiguration.pokemonPreviewType !== 'pokemon_vwf_gen1recomp'
+        || path.extname(editor.document.fileName).toLowerCase() !== '.lua'
+      ) {
+        throw new Error('The active Lua entry changed before Auto-Adjust could be applied. Move the cursor back and try again.');
+      }
+
+      const currentText = editor.document.getText().slice(
+        autoAdjustContext.startOffset,
+        autoAdjustContext.endOffset
+      );
+      if (currentText !== autoAdjustContext.sourceText) {
+        throw new Error('The Lua entry no longer matches the text used to calculate Auto-Adjust.');
+      }
+
+      const entry = findPokemonLuaEntry(
+        editor.document.getText().split(/\r?\n/),
+        editor.selection.active.line
+      );
+      if (!entry || entry.lineNumber !== autoAdjustContext.lineNumber) {
+        throw new Error('Could not locate the Lua entry for Auto-Adjust.');
+      }
+
+      const lineStart = editor.document.offsetAt(new vscode.Position(entry.lineNumber, 0));
+      if (
+        lineStart + entry.contentStart !== autoAdjustContext.startOffset
+        || lineStart + entry.contentEnd !== autoAdjustContext.endOffset
+      ) {
+        throw new Error('The Lua entry range changed before Auto-Adjust could be applied.');
+      }
+
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(
+        editor.document.uri,
+        new vscode.Range(
+          editor.document.positionAt(autoAdjustContext.startOffset),
+          editor.document.positionAt(autoAdjustContext.endOffset)
+        ),
+        adjustedText
+      );
+      if (!await vscode.workspace.applyEdit(edit)) {
+        throw new Error('VS Code could not apply the Auto-Adjust edit.');
+      }
+
+      refreshPreview(editor);
+      return 'Auto-Adjust applied. Use Undo to revert it.';
     }
   );
 
@@ -244,6 +317,27 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(PreviewerProvider.viewType, provider),
     vscode.commands.registerCommand('gameDialogPreviewer.refresh', () => refreshPreview()),
+    vscode.commands.registerCommand('gameDialogPreviewer.autoAdjustPokemon', () => {
+      const editor = vscode.window.activeTextEditor;
+      const currentConfiguration = getConfiguration();
+      if (
+        !editor
+        || currentConfiguration.game !== 'pokemon'
+        || currentConfiguration.pokemonPreviewType !== 'pokemon_vwf_gen1recomp'
+        || path.extname(editor.document.fileName).toLowerCase() !== '.lua'
+      ) {
+        void vscode.window.showInformationMessage(
+          'Auto-Adjust is available for Pokemon Lua entries in VWF (gen1recomp) mode.'
+        );
+        return;
+      }
+
+      if (!provider.requestPokemonAutoAdjust()) {
+        void vscode.window.showInformationMessage(
+          'Open the Game Dialog Previewer view before using Auto-Adjust.'
+        );
+      }
+    }),
     vscode.window.onDidChangeTextEditorSelection((event) => {
       activeEditor = event.textEditor;
       refreshPreview(activeEditor);
