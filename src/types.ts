@@ -47,6 +47,7 @@ export interface PreviewData {
 export interface PokemonWindow {
   lines: string[];
   continuation: boolean;
+  continuationArrow?: boolean;
   invalidLineBreak?: boolean;
 }
 

@@ -104,6 +104,20 @@ test('Pokemon Lua parser converts escaped control tags', () => {
   });
 });
 
+test('Pokemon three-line descriptions use a silent continuation after the second NEXT tag', () => {
+  assert.deepEqual(parsePokemonBlock(
+    ['["pokedex"] = "Se hipnotisa<NEXT>para poder se<NEXT>teletransportar",'],
+    0,
+    'lua'
+  ), {
+    blockName: 'pokedex',
+    windows: [
+      { lines: ['Se hipnotisa', 'para poder se'], continuation: false },
+      { lines: ['teletransportar'], continuation: true, continuationArrow: false }
+    ]
+  });
+});
+
 test('Pokemon Lua parser exposes the quoted value range for safe edits', () => {
   const entry = findPokemonLuaEntry(
     ['["example"] = "First\\nSecond",'],
@@ -194,6 +208,26 @@ test('Pokemon Auto-Adjust removes old line markers and retains paragraph blocks'
   );
 
   assert.equal(result, 'ABC\\nDE\\011FG\\011HI\\012JKL');
+});
+
+test('Pokemon Auto-Adjust preserves both line-break tags in three-line entries', () => {
+  const measure = (runs: { text: string }[]) =>
+    runs.reduce((width, run) => width + Array.from(run.text).length, 0);
+  const replacements = {
+    pokemonName: 'POK\u00E9',
+    playerName: 'NmJogad',
+    stringBuffer: 'Item',
+    number: '10'
+  };
+
+  assert.equal(
+    autoAdjustPokemonLuaText('AB<NEXT>CD<NEXT>EF', replacements, measure, 2),
+    'AB<NEXT>CD<NEXT>EF'
+  );
+  assert.equal(
+    autoAdjustPokemonLuaText('AB\\nCD\\nEF', replacements, measure, 2),
+    'AB\\nCD\\nEF'
+  );
 });
 
 test('Pokemon VWF Auto-Adjust leaves a three-pixel safety margin', () => {

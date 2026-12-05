@@ -235,7 +235,7 @@ const PokemonWindow: React.FC<{
 
           return (
             <React.Fragment key={windowIndex}>
-              {windowIndex > 0 && (
+              {windowIndex > 0 && window.continuationArrow !== false && (
                 <div className="pokemon-continuation" style={{ top: `${continuationTop}px` }}>
                   {'\u25BC'}
                 </div>

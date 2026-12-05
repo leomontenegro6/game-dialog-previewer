@@ -2,5 +2,6 @@ node_modules/
 dist/
 test-out/
 *.vsix
+*.bat
 webview/styles/**/*.css
 webview/styles/**/*.css.map

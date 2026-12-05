@@ -12,7 +12,7 @@ export interface PokemonLuaEntry {
   contentEnd: number;
 }
 
-type Token = { kind: 'text' | 'line' | 'cont' | 'para'; text?: string };
+type Token = { kind: 'text' | 'line' | 'next' | 'cont' | 'para'; text?: string };
 
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
@@ -29,7 +29,9 @@ function tokenize(text: string): Token[] {
       tokens.push({ kind: 'cont' });
     } else if (match[1] === '012') {
       tokens.push({ kind: 'para' });
-    } else if (match[1] === 'n' || match[0].toUpperCase() === '<NEXT>') {
+    } else if (match[0].toUpperCase() === '<NEXT>') {
+      tokens.push({ kind: 'next' });
+    } else if (match[1] === 'n') {
       tokens.push({ kind: 'line' });
     } else if (match[1] === 'f') {
       tokens.push({ kind: 'cont' });
@@ -47,6 +49,12 @@ function tokenize(text: string): Token[] {
 
 function buildWindows(tokens: Token[]): PokemonWindow[] {
   const windows: PokemonWindow[] = [{ lines: [], continuation: false }];
+  const nextCount = tokens.filter((token) => token.kind === 'next').length;
+  const textCount = tokens.filter((token) => token.kind === 'text').length;
+  const isThreeLineDescription = nextCount === 2
+    && textCount === 3
+    && tokens.every((token) => token.kind === 'text' || token.kind === 'next');
+  let nextBreakCount = 0;
   let currentLine = '';
 
   const pushLine = () => {
@@ -68,6 +76,15 @@ function buildWindows(tokens: Token[]): PokemonWindow[] {
 
     if (token.kind === 'line') {
       pushLine();
+    } else if (token.kind === 'next') {
+      nextBreakCount += 1;
+      if (isThreeLineDescription && nextBreakCount === 2) {
+        startWindow();
+        windows[windows.length - 1].continuation = true;
+        windows[windows.length - 1].continuationArrow = false;
+      } else {
+        pushLine();
+      }
     } else if (token.kind === 'cont' || token.kind === 'para') {
       startWindow();
       windows[windows.length - 1].continuation = token.kind === 'cont';

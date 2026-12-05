@@ -128,6 +128,11 @@ export function autoAdjustPokemonLuaText(
   let paragraph: TextAtom[] = [];
 
   const appendWrappedParagraph = () => {
+    const sourceLineBreaks = paragraph
+      .filter((atom) => atom.control === 'line')
+      .map((atom) => atom.source);
+    const preserveThreeLineBreaks = sourceLineBreaks.length === 2
+      && paragraph.every((atom) => atom.control === undefined || atom.control === 'line');
     const textAtoms: TextAtom[] = [];
     let needsSpace = false;
     for (const atom of paragraph) {
@@ -164,7 +169,9 @@ export function autoAdjustPokemonLuaText(
 
     const appendLineBreak = () => {
       appendLine();
-      adjusted += completedLines === 0 ? '\\n' : '\\011';
+      adjusted += preserveThreeLineBreaks && completedLines < sourceLineBreaks.length
+        ? sourceLineBreaks[completedLines]
+        : completedLines === 0 ? '\\n' : '\\011';
       completedLines++;
     };
 
@@ -191,9 +198,7 @@ export function autoAdjustPokemonLuaText(
           const afterSpace = trimLeadingSpaces(line.slice(lastSpace + 1));
           line = beforeSpace;
           lineRuns = getAtomRuns(line);
-          appendLine();
-          adjusted += completedLines === 0 ? '\\n' : '\\011';
-          completedLines++;
+          appendLineBreak();
           line = afterSpace;
           lineRuns = getAtomRuns(line);
         } else {
