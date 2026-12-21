@@ -7,6 +7,16 @@
       transform: scale(2);
     }
 
+    &[data-zoom='1.5x'] {
+      transform: scale(1.5);
+      image-rendering: auto;
+
+      .block,
+      .letter {
+        image-rendering: auto;
+      }
+    }
+
     &[data-zoom='3x'] {
       transform: scale(3);
     }

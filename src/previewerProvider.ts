@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { PokemonAutoAdjustContext, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, isGameId } from './types';
+import { PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, isGameId } from './types';
 
 const mmbnPreviewTypes = [
   'mmbn1_dialogues',
@@ -39,7 +39,19 @@ const pokemonPreviewTypes = [
 
 interface ConfigurationMessage {
   type: 'updateConfig';
-  key: 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType' | 'pokemonReplacements';
+  key: 'game'
+    | 'mmbnPreviewType'
+    | 'zoom'
+    | 'metroidDialogType'
+    | 'metroidFontType'
+    | 'pokemonPreviewType'
+    | 'pokemonReplacements'
+    | 'pokemonFrlgReplacements'
+    | 'pokemonFrlgGender'
+    | 'pokemonFrlgFontType'
+    | 'pokemonRseFontType'
+    | 'pokemonRseReplacements'
+    | 'pokemonRseGender';
   value: unknown;
 }
 
@@ -53,6 +65,19 @@ function isPokemonReplacementPatterns(value: unknown): value is PokemonReplaceme
     && typeof value.playerName === 'string'
     && typeof value.stringBuffer === 'string'
     && typeof value.number === 'string';
+}
+
+function isPokemonFrlgReplacementPatterns(value: unknown): value is PokemonFrlgReplacementPatterns {
+  return isRecord(value)
+    && typeof value.playerName === 'string'
+    && typeof value.rivalName === 'string'
+    && typeof value.stringVar1 === 'string'
+    && typeof value.stringVar2 === 'string'
+    && typeof value.stringVar3 === 'string';
+}
+
+function isPokemonRseReplacementPatterns(value: unknown): value is PokemonRseReplacementPatterns {
+  return isPokemonFrlgReplacementPatterns(value);
 }
 
 function isPokemonAutoAdjustContext(value: unknown): value is PokemonAutoAdjustContext {
@@ -84,7 +109,13 @@ function isConfigurationMessage(value: unknown): value is ConfigurationMessage {
     || value.key === 'metroidDialogType'
     || value.key === 'metroidFontType'
     || value.key === 'pokemonPreviewType'
-    || value.key === 'pokemonReplacements';
+    || value.key === 'pokemonReplacements'
+    || value.key === 'pokemonFrlgReplacements'
+    || value.key === 'pokemonFrlgGender'
+    || value.key === 'pokemonFrlgFontType'
+    || value.key === 'pokemonRseFontType'
+    || value.key === 'pokemonRseReplacements'
+    || value.key === 'pokemonRseGender';
 }
 
 function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean {
@@ -94,7 +125,7 @@ function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean
     case 'mmbnPreviewType':
       return typeof value === 'string' && mmbnPreviewTypes.includes(value);
     case 'zoom':
-      return value === 1 || value === 2 || value === 3;
+      return value === 1 || value === 1.5 || value === 2 || value === 3;
     case 'metroidDialogType':
       return typeof value === 'string' && metroidDialogTypes.includes(value);
     case 'metroidFontType':
@@ -103,6 +134,22 @@ function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean
       return typeof value === 'string' && pokemonPreviewTypes.includes(value);
     case 'pokemonReplacements':
       return isPokemonReplacementPatterns(value);
+    case 'pokemonFrlgReplacements':
+      return isPokemonFrlgReplacementPatterns(value);
+    case 'pokemonFrlgGender':
+      return value === 'male' || value === 'female';
+    case 'pokemonFrlgFontType':
+      return value === 'normal' || value === 'small' || value === 'extraSmall';
+    case 'pokemonRseFontType':
+      return value === 'normal'
+        || value === 'small'
+        || value === 'short'
+        || value === 'narrow'
+        || value === 'smallNarrow';
+    case 'pokemonRseReplacements':
+      return isPokemonRseReplacementPatterns(value);
+    case 'pokemonRseGender':
+      return value === 'male' || value === 'female';
   }
 }
 
@@ -133,7 +180,7 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
     configuration: PreviewConfiguration,
     private readonly onConfigurationChange: (
       key: ConfigurationMessage['key'],
-      value: string | number | PokemonReplacementPatterns
+      value: string | number | PokemonReplacementPatterns | PokemonFrlgReplacementPatterns | PokemonRseReplacementPatterns | PokemonFrlgGender | PokemonRseGender | PokemonFrlgFontType | PokemonRseFontType
     ) => void,
     private readonly onPokemonAutoAdjust: (
       context: PokemonAutoAdjustContext,

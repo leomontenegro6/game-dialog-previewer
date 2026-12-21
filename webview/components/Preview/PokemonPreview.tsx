@@ -21,7 +21,7 @@ export function normalizeTextWithHighlights(
   text: string,
   replacements: PokemonReplacementPatterns = defaultReplacements
 ): NormalizedPokemonText {
-  const pattern = /(\{PROMPT\})|(<PK><MN>)|#|(\{PLAYER\}|<PLAYER>)|(\{STRBUF\}|<STRBUF>|%s)|(\{NUM\}|<NUM>|%d)/gi;
+  const pattern = /(\{PROMPT\})|(<PK><MN>)|#|(\{PLAYER\}|<PLAYER>)|(\{STRBUF\}|\{TARGET\}|\{USER\}|\{ENEMY\}|<STRBUF>|%s)|(\{NUM\}|<NUM>|%d)/gi;
   const parts: string[] = [];
   const highlighted: boolean[] = [];
   const prompts: boolean[] = [];
@@ -272,7 +272,7 @@ export const PokemonPreview: React.FC<{
   const previewSize = getPokemonPreviewSize(windows, zoom);
 
   return (
-    <div className="pokemon-preview-frame" style={previewSize}>
+    <div className="pokemon-preview-frame" data-zoom={zoom} style={previewSize}>
       <div
         className={`pokemon-preview${vwf ? ' pokemon-vwf-preview' : ''}`}
         style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}

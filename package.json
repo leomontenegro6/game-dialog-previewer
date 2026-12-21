@@ -2,7 +2,7 @@
   "name": "game-dialog-previewer",
   "displayName": "Game Dialog Previewer",
   "description": "Preview game dialogue from supported localization scripts in VS Code",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "SolidOne",
   "repository": "https://github.com/leomontenegro6/game-dialog-previewer",
   "engines": {
@@ -67,7 +67,9 @@
             "castlevania",
             "mzm-vanilla",
             "mf-vanilla",
-            "pokemon"
+            "pokemon",
+            "pokemon-frlg",
+            "pokemon-rse"
           ],
           "description": "Game or game variant to preview"
         },
@@ -99,6 +101,7 @@
           "default": 2,
           "enum": [
             1,
+            1.5,
             2,
             3
           ],
@@ -144,6 +147,88 @@
           ],
           "description": "Preview format for Pokemon dialogue"
         },
+        "gameDialogPreviewer.pokemonFrlgFontType": {
+          "type": "string",
+          "default": "normal",
+          "enum": [
+            "normal",
+            "small",
+            "extraSmall"
+          ],
+          "enumDescriptions": [
+            "Standard FireRed/LeafGreen font",
+            "Small FireRed/LeafGreen font",
+            "Extra small FireRed/LeafGreen font"
+          ],
+          "description": "Font variant for FireRed/LeafGreen previews"
+        },
+        "gameDialogPreviewer.pokemonRseFontType": {
+          "type": "string",
+          "default": "normal",
+          "enum": [
+            "normal",
+            "small",
+            "short",
+            "narrow",
+            "smallNarrow"
+          ],
+          "enumDescriptions": [
+            "Normal Ruby/Sapphire/Emerald font",
+            "Small Ruby/Sapphire/Emerald font",
+            "Short Ruby/Sapphire/Emerald font",
+            "Narrow Ruby/Sapphire/Emerald font",
+            "Small Narrow Ruby/Sapphire/Emerald font"
+          ],
+          "description": "Font variant for Ruby/Sapphire/Emerald previews"
+        },
+        "gameDialogPreviewer.pokemonRseReplacements": {
+          "type": "object",
+          "default": {
+            "playerName": "RED",
+            "rivalName": "GREEN",
+            "stringVar1": "1",
+            "stringVar2": "2",
+            "stringVar3": "3"
+          },
+          "properties": {
+            "playerName": {
+              "type": "string",
+              "default": "RED",
+              "description": "Replacement for RSE player-name tags"
+            },
+            "rivalName": {
+              "type": "string",
+              "default": "GREEN",
+              "description": "Replacement for RSE rival-name tags"
+            },
+            "stringVar1": {
+              "type": "string",
+              "default": "1",
+              "description": "Replacement for the RSE STR_VAR_1 tag"
+            },
+            "stringVar2": {
+              "type": "string",
+              "default": "2",
+              "description": "Replacement for the RSE STR_VAR_2 tag"
+            },
+            "stringVar3": {
+              "type": "string",
+              "default": "3",
+              "description": "Replacement for the RSE STR_VAR_3 tag"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Replacement values for Ruby/Sapphire/Emerald dialogue patterns"
+        },
+        "gameDialogPreviewer.pokemonRseGender": {
+          "type": "string",
+          "default": "male",
+          "enum": [
+            "male",
+            "female"
+          ],
+          "description": "Character gender used to resolve gendered RSE text tags"
+        },
         "gameDialogPreviewer.pokemonReplacements": {
           "type": "object",
           "default": {
@@ -176,6 +261,54 @@
           },
           "additionalProperties": false,
           "description": "Replacement values for Pokemon dialogue patterns"
+        },
+        "gameDialogPreviewer.pokemonFrlgReplacements": {
+          "type": "object",
+          "default": {
+            "playerName": "RED",
+            "rivalName": "GREEN",
+            "stringVar1": "1",
+            "stringVar2": "2",
+            "stringVar3": "3"
+          },
+          "properties": {
+            "playerName": {
+              "type": "string",
+              "default": "RED",
+              "description": "Replacement for FRLG player-name tags"
+            },
+            "rivalName": {
+              "type": "string",
+              "default": "GREEN",
+              "description": "Replacement for FRLG rival-name tags"
+            },
+            "stringVar1": {
+              "type": "string",
+              "default": "1",
+              "description": "Replacement for the FRLG STR_VAR_1 tag"
+            },
+            "stringVar2": {
+              "type": "string",
+              "default": "2",
+              "description": "Replacement for the FRLG STR_VAR_2 tag"
+            },
+            "stringVar3": {
+              "type": "string",
+              "default": "3",
+              "description": "Replacement for the FRLG STR_VAR_3 tag"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Replacement values for FireRed/LeafGreen dialogue patterns"
+        },
+        "gameDialogPreviewer.pokemonFrlgGender": {
+          "type": "string",
+          "default": "male",
+          "enum": [
+            "male",
+            "female"
+          ],
+          "description": "Character gender used to resolve gendered FRLG text tags"
         }
       }
     }

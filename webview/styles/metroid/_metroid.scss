@@ -60,6 +60,14 @@
   transform-origin: top left;
 }
 
+.preview-container[data-zoom='1.5'] {
+  image-rendering: auto;
+
+  .char-sprite {
+    image-rendering: auto;
+  }
+}
+
 /* Dialog type specific styles */
 .preview-container[style*="window-mfdialog"] {
   height: 64px;

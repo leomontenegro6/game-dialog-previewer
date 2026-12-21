@@ -17,6 +17,20 @@
   font-size: 0;
 }
 
+.pokemon-preview-frame[data-zoom='1.5'] {
+  .pokemon-preview,
+  .pokemon-window-start,
+  .pokemon-window-body,
+  .pokemon-window-body::before,
+  .pokemon-window-body::after,
+  .pokemon-window-end,
+  .pokemon-char,
+  .pokemon-frlg-glyph,
+  .pokemon-rse-glyph {
+    image-rendering: auto;
+  }
+}
+
 .pokemon-window {
   position: relative;
   width: 160px;
@@ -165,4 +179,196 @@
   text-align: center;
   z-index: 1;
   background: white;
+}
+
+.pokemon-frlg-preview {
+  width: 240px;
+}
+
+.pokemon-frlg-window {
+  width: 240px;
+
+  .pokemon-window-start,
+  .pokemon-window-end {
+    width: 240px;
+    height: 16px;
+    background-size: 240px 16px;
+  }
+
+  .pokemon-window-body {
+    width: 240px;
+    padding: 0 16px;
+    background-color: transparent;
+    background-image:
+      linear-gradient(#fff, #fff),
+      url('../../../assets/pokemon/gen3_frlg/window_side_grid.png');
+    background-size: 208px 100%, 16px 16px;
+    background-position: center top, left top;
+    background-repeat: no-repeat, repeat-y;
+  }
+
+  .pokemon-window-body::before,
+  .pokemon-window-body::after {
+    width: 16px;
+  }
+
+  .pokemon-window-body::before {
+    left: 0;
+  }
+
+  .pokemon-window-body::after {
+    right: 0;
+    background-image: url('../../../assets/pokemon/gen3_frlg/window_side_grid.png');
+    background-position: left top;
+    background-repeat: repeat-y;
+    transform: scaleX(-1);
+  }
+}
+
+.pokemon-frlg-line {
+  width: 208px;
+  height: 16px;
+  line-height: 16px;
+  overflow: hidden;
+  margin-top: 0;
+}
+
+.pokemon-frlg-preview .pokemon-frlg-line {
+  position: relative;
+  top: -8px;
+}
+
+.pokemon-frlg-line + .pokemon-frlg-line,
+.pokemon-frlg-continuation + .pokemon-frlg-line {
+  margin-top: 0;
+}
+
+.pokemon-frlg-glyph {
+  display: inline-block;
+  height: 16px;
+  vertical-align: top;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.pokemon-frlg-text-fallback {
+  color: #000;
+  font-family: sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pokemon-frlg-continuation {
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  background: transparent;
+}
+
+.pokemon-frlg-window.pokemon-window-overflow-right .pokemon-window-body::after,
+.pokemon-frlg-window.pokemon-window-invalid-break .pokemon-window-body::after {
+  background-image:
+    linear-gradient(rgba(208, 0, 0, 0.65), rgba(208, 0, 0, 0.65)),
+    url('../../../assets/pokemon/gen3_frlg/window_side_grid.png');
+  background-repeat: repeat, repeat-y;
+  background-size: 16px 100%, 16px 16px;
+}
+
+.pokemon-rse-preview {
+  width: 240px;
+}
+
+.pokemon-rse-window {
+  width: 240px;
+
+  .pokemon-window-start,
+  .pokemon-window-end {
+    width: 240px;
+    height: 16px;
+    background-size: 240px 16px;
+  }
+
+  .pokemon-window-body {
+    width: 240px;
+    padding: 0 16px;
+    background-color: transparent;
+    background-image:
+      linear-gradient(#fff, #fff),
+      url('../../../assets/pokemon/gen3_rse/window_side_grid.png');
+    background-size: 208px 100%, 16px 16px;
+    background-position: center top, left top;
+    background-repeat: no-repeat, repeat-y;
+  }
+
+  .pokemon-window-body::before,
+  .pokemon-window-body::after {
+    width: 16px;
+  }
+
+  .pokemon-window-body::before {
+    left: 0;
+  }
+
+  .pokemon-window-body::after {
+    right: 0;
+    background-image: url('../../../assets/pokemon/gen3_rse/window_side_grid.png');
+    background-position: left top;
+    background-repeat: repeat-y;
+    transform: scaleX(-1);
+  }
+}
+
+.pokemon-rse-line {
+  width: 208px;
+  height: 16px;
+  line-height: 16px;
+  overflow: hidden;
+  margin-top: 0;
+}
+
+.pokemon-rse-preview .pokemon-rse-line {
+  position: relative;
+  top: -8px;
+}
+
+.pokemon-rse-line + .pokemon-rse-line,
+.pokemon-rse-continuation + .pokemon-rse-line {
+  margin-top: 0;
+}
+
+.pokemon-rse-glyph {
+  display: inline-block;
+  height: 16px;
+  vertical-align: top;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.pokemon-rse-text-fallback {
+  color: #000;
+  font-family: sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pokemon-rse-continuation {
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  background: transparent;
+}
+
+.pokemon-rse-window.pokemon-window-overflow-right .pokemon-window-body::after,
+.pokemon-rse-window.pokemon-window-invalid-break .pokemon-window-body::after {
+  background-image:
+    linear-gradient(rgba(208, 0, 0, 0.65), rgba(208, 0, 0, 0.65)),
+    url('../../../assets/pokemon/gen3_rse/window_side_grid.png');
+  background-repeat: repeat, repeat-y;
+  background-size: 16px 100%, 16px 16px;
 }

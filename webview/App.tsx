@@ -2,6 +2,8 @@ import React from 'react';
 import { DialogPreview } from './components/Preview/DialogPreview';
 import { CastlevaniaPreview } from './components/Preview/CastlevaniaPreview';
 import { PokemonPreview } from './components/Preview/PokemonPreview';
+import { PokemonFrlgPreview } from './components/Preview/PokemonFrlgPreview';
+import { PokemonRsePreview } from './components/Preview/PokemonRsePreview';
 import { MmbnPreview } from './components/Preview/MmbnPreview';
 import { autoAdjustPokemonLuaText, createPokemonTextMeasurer } from './utils/pokemonAutoAdjust';
 import { usePreviewState } from './usePreviewState';
@@ -15,14 +17,16 @@ const gameOptions = [
   { value: 'castlevania', label: 'Castlevania: Dawn of Sorrow' },
   { value: 'mzm-vanilla', label: 'Metroid Zero Mission' },
   { value: 'mf-vanilla', label: 'Metroid Fusion' },
-  { value: 'pokemon', label: 'Pokémon RBY / GSC' }
+  { value: 'pokemon', label: 'Pokémon Red/Blue/Yellow/Gold/Silver/Crystal' },
+  { value: 'pokemon-frlg', label: 'Pokémon FireRed/LeafGreen' },
+  { value: 'pokemon-rse', label: 'Pokémon Ruby/Sapphire/Emerald' }
 ];
 
 const gameGroups = [
   { label: 'MMBN', options: gameOptions.slice(0, 5) },
   { label: 'Castlevania', options: gameOptions.slice(5, 6) },
   { label: 'Metroid', options: gameOptions.slice(6, 8) },
-  { label: 'Pokemon', options: gameOptions.slice(8) }
+  { label: 'Pokemon', options: gameOptions.slice(8, 11) }
 ];
 
 const mmbnPreviewOptions: Record<string, Array<{ value: string; label: string }>> = {
@@ -69,6 +73,9 @@ function getExpectedFormat(game: string): string {
   if (game === 'castlevania') {
     return '.csv';
   }
+  if (game === 'pokemon-frlg' || game === 'pokemon-rse') {
+    return '.lua, .xml, or .c';
+  }
   return '.asm';
 }
 
@@ -88,6 +95,8 @@ export const App: React.FC = () => {
   const isMmbn = game.startsWith('mmbn');
   const isMetroid = game.startsWith('mzm-') || game.startsWith('mf-');
   const isPokemon = game === 'pokemon';
+  const isPokemonFrlg = game === 'pokemon-frlg';
+  const isPokemonRse = game === 'pokemon-rse';
   const selectedMetroidFontType = game === 'mzm-vanilla'
     ? configuration.metroidFontType === 'projectzm' ? 'projectzm' : 'vanilla'
     : configuration.metroidFontType === 'mzmlike' ? 'mzmlike' : 'vanilla';
@@ -164,7 +173,11 @@ export const App: React.FC = () => {
       <div className="controls">
         <label className="control-group">
           <span>Game</span>
-          <select value={game} onChange={(event) => changeGame(event.target.value)}>
+          <select
+            className="game-select"
+            value={game}
+            onChange={(event) => changeGame(event.target.value)}
+          >
             {gameGroups.map((group) => (
               <optgroup label={group.label} key={group.label}>
                 {group.options.map((option) => (
@@ -225,15 +238,55 @@ export const App: React.FC = () => {
           </label>
         )}
 
-        {isPokemon && (
+        {(isPokemon || isPokemonFrlg || isPokemonRse) && (
           <label className="control-group">
             <span>Preview type</span>
+            {isPokemonFrlg ? (
+              <select
+                className="pokemon-frlg-preview-type"
+                value={configuration.pokemonFrlgFontType}
+                onChange={(event) => updateConfiguration('pokemonFrlgFontType', event.target.value)}
+              >
+                <option value="normal">Normal</option>
+                <option value="small">Small</option>
+                <option value="extraSmall">Extra small (Breno)</option>
+              </select>
+            ) : isPokemonRse ? (
+              <select
+                className="pokemon-rse-preview-type"
+                value={configuration.pokemonRseFontType}
+                onChange={(event) => updateConfiguration('pokemonRseFontType', event.target.value)}
+              >
+                <option value="normal">Normal</option>
+                <option value="narrow">Narrow</option>
+                <option value="small">Small</option>
+                <option value="smallNarrow">Small Narrow</option>
+                <option value="short">Short</option>
+              </select>
+            ) : (
+              <select
+                value={configuration.pokemonPreviewType}
+                onChange={(event) => updateConfiguration('pokemonPreviewType', event.target.value)}
+              >
+                <option value="pokemon_cwf_og">CWF (Original)</option>
+                <option value="pokemon_vwf_gen1recomp">VWF (gen1recomp)</option>
+              </select>
+            )}
+          </label>
+        )}
+
+        {(isPokemonFrlg || isPokemonRse) && (
+          <label className="control-group">
+            <span>Character gender</span>
             <select
-              value={configuration.pokemonPreviewType}
-              onChange={(event) => updateConfiguration('pokemonPreviewType', event.target.value)}
+              value={isPokemonFrlg ? configuration.pokemonFrlgGender : configuration.pokemonRseGender}
+              onChange={(event) => updateConfiguration(
+                isPokemonFrlg ? 'pokemonFrlgGender' : 'pokemonRseGender',
+                event.target.value
+              )}
             >
-              <option value="pokemon_cwf_og">CWF (Original)</option>
-              <option value="pokemon_vwf_gen1recomp">VWF (gen1recomp)</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
             </select>
           </label>
         )}
@@ -245,7 +298,7 @@ export const App: React.FC = () => {
               value={configuration.zoom}
               onChange={(event) => updateConfiguration('zoom', Number(event.target.value))}
             >
-              {[1, 2, 3].map((zoom) => <option value={zoom} key={zoom}>{zoom}x</option>)}
+              {[1, 1.5, 2, 3].map((zoom) => <option value={zoom} key={zoom}>{zoom}x</option>)}
             </select>
           </label>
         )}
@@ -253,7 +306,7 @@ export const App: React.FC = () => {
 
       {isPokemon && (
         <details className="replacement-patterns">
-          <summary>Pokemon replacement patterns</summary>
+          <summary>Replacement patterns</summary>
           <fieldset className="replacement-patterns-fields">
             <label>
               <span>Pokémon (#)</span>
@@ -278,7 +331,7 @@ export const App: React.FC = () => {
               />
             </label>
             <label>
-              <span>String buffer ({'{STRBUF}'} / {'<STRBUF>'} / %s)</span>
+              <span>String buffer ({'{STRBUF}'} / {'{TARGET}'} / {'{USER}'} / {'{ENEMY}'} / {'<STRBUF>'} / %s)</span>
               <input
                 type="text"
                 value={configuration.pokemonReplacements.stringBuffer}
@@ -296,6 +349,132 @@ export const App: React.FC = () => {
                 onChange={(event) => updateConfiguration('pokemonReplacements', {
                   ...configuration.pokemonReplacements,
                   number: event.target.value
+                })}
+              />
+            </label>
+          </fieldset>
+        </details>
+      )}
+
+      {isPokemonFrlg && (
+        <details className="replacement-patterns">
+          <summary>Replacement patterns</summary>
+          <fieldset className="replacement-patterns-fields">
+            <label>
+              <span>Player ({'{PLAYER}'} / {'{01}'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonFrlgReplacements.playerName}
+                onChange={(event) => updateConfiguration('pokemonFrlgReplacements', {
+                  ...configuration.pokemonFrlgReplacements,
+                  playerName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>Rival ({'{RIVAL}'} / {'{06}'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonFrlgReplacements.rivalName}
+                onChange={(event) => updateConfiguration('pokemonFrlgReplacements', {
+                  ...configuration.pokemonFrlgReplacements,
+                  rivalName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_1}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonFrlgReplacements.stringVar1}
+                onChange={(event) => updateConfiguration('pokemonFrlgReplacements', {
+                  ...configuration.pokemonFrlgReplacements,
+                  stringVar1: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_2}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonFrlgReplacements.stringVar2}
+                onChange={(event) => updateConfiguration('pokemonFrlgReplacements', {
+                  ...configuration.pokemonFrlgReplacements,
+                  stringVar2: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_3}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonFrlgReplacements.stringVar3}
+                onChange={(event) => updateConfiguration('pokemonFrlgReplacements', {
+                  ...configuration.pokemonFrlgReplacements,
+                  stringVar3: event.target.value
+                })}
+              />
+            </label>
+          </fieldset>
+        </details>
+      )}
+
+      {isPokemonRse && (
+        <details className="replacement-patterns">
+          <summary>Replacement patterns</summary>
+          <fieldset className="replacement-patterns-fields">
+            <label>
+              <span>Player ({'{PLAYER}'} / {'{01}'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonRseReplacements.playerName}
+                onChange={(event) => updateConfiguration('pokemonRseReplacements', {
+                  ...configuration.pokemonRseReplacements,
+                  playerName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>Rival ({'{RIVAL}'} / {'{06}'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonRseReplacements.rivalName}
+                onChange={(event) => updateConfiguration('pokemonRseReplacements', {
+                  ...configuration.pokemonRseReplacements,
+                  rivalName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_1}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonRseReplacements.stringVar1}
+                onChange={(event) => updateConfiguration('pokemonRseReplacements', {
+                  ...configuration.pokemonRseReplacements,
+                  stringVar1: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_2}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonRseReplacements.stringVar2}
+                onChange={(event) => updateConfiguration('pokemonRseReplacements', {
+                  ...configuration.pokemonRseReplacements,
+                  stringVar2: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>{'{STR_VAR_3}'}</span>
+              <input
+                type="text"
+                value={configuration.pokemonRseReplacements.stringVar3}
+                onChange={(event) => updateConfiguration('pokemonRseReplacements', {
+                  ...configuration.pokemonRseReplacements,
+                  stringVar3: event.target.value
                 })}
               />
             </label>
@@ -338,6 +517,24 @@ export const App: React.FC = () => {
           previewType={configuration.pokemonPreviewType}
           zoom={configuration.zoom}
           replacements={configuration.pokemonReplacements}
+        />
+      )}
+      {preview.status === 'ready' && isPokemonFrlg && (
+        <PokemonFrlgPreview
+          windows={preview.pokemonWindows ?? []}
+          zoom={configuration.zoom}
+          replacements={configuration.pokemonFrlgReplacements}
+          gender={configuration.pokemonFrlgGender}
+          fontType={configuration.pokemonFrlgFontType}
+        />
+      )}
+      {preview.status === 'ready' && isPokemonRse && (
+        <PokemonRsePreview
+          windows={preview.pokemonWindows ?? []}
+          zoom={configuration.zoom}
+          fontType={configuration.pokemonRseFontType}
+          replacements={configuration.pokemonRseReplacements}
+          gender={configuration.pokemonRseGender}
         />
       )}
       {preview.status === 'ready'

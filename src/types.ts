@@ -9,7 +9,9 @@ export const gameIds = [
   'mzm-projectzm',
   'mf-vanilla',
   'mf-mzmlike',
-  'pokemon'
+  'pokemon',
+  'pokemon-frlg',
+  'pokemon-rse'
 ] as const;
 
 export type GameId = typeof gameIds[number];
@@ -24,12 +26,31 @@ export type PokemonPreviewType =
 
 export type MetroidFontType = 'vanilla' | 'projectzm' | 'mzmlike';
 
+export type PokemonFrlgFontType = 'normal' | 'small' | 'extraSmall';
+
+export type PokemonRseFontType = 'normal' | 'small' | 'short' | 'narrow' | 'smallNarrow';
+
 export interface PokemonReplacementPatterns {
   pokemonName: string;
   playerName: string;
   stringBuffer: string;
   number: string;
 }
+
+export interface PokemonGen3ReplacementPatterns {
+  playerName: string;
+  rivalName: string;
+  stringVar1: string;
+  stringVar2: string;
+  stringVar3: string;
+}
+
+export type PokemonFrlgReplacementPatterns = PokemonGen3ReplacementPatterns;
+export type PokemonRseReplacementPatterns = PokemonGen3ReplacementPatterns;
+
+export type PokemonGen3Gender = 'male' | 'female';
+export type PokemonFrlgGender = PokemonGen3Gender;
+export type PokemonRseGender = PokemonGen3Gender;
 
 export type PreviewStatus = 'no-editor' | 'unsupported-file' | 'no-block' | 'ready';
 
@@ -68,6 +89,12 @@ export interface PreviewConfiguration {
   metroidFontType: MetroidFontType;
   pokemonPreviewType: PokemonPreviewType;
   pokemonReplacements: PokemonReplacementPatterns;
+  pokemonFrlgReplacements: PokemonFrlgReplacementPatterns;
+  pokemonFrlgGender: PokemonFrlgGender;
+  pokemonFrlgFontType: PokemonFrlgFontType;
+  pokemonRseReplacements: PokemonRseReplacementPatterns;
+  pokemonRseGender: PokemonRseGender;
+  pokemonRseFontType: PokemonRseFontType;
 }
 
 export function isGameId(value: unknown): value is GameId {

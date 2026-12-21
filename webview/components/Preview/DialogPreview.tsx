@@ -64,6 +64,7 @@ export const DialogPreview: React.FC<DialogPreviewProps> = ({
     <div>
       <div
         className="preview-container"
+        data-zoom={zoom}
         style={{
           backgroundImage: `url("${getWindowSpriteUri(dialogType)}")`,
           transform: `scale(${zoom})`,

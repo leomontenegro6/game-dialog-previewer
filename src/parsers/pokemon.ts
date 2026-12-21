@@ -103,7 +103,7 @@ function buildWindows(tokens: Token[]): PokemonWindow[] {
     });
 }
 
-function decodeQuotedText(value: string): string {
+export function decodePokemonLuaString(value: string): string {
   return value
     .replace(/\\\\/g, '\\')
     .replace(/\\"/g, '"');
@@ -136,7 +136,7 @@ export function parsePokemonAsmBlock(lines: string[], currentLine: number): Poke
     const match = source.match(/^(text|line|cont|para)\s+"((?:\\.|[^"\\])*)"/i);
     if (match) {
       const kind = match[1].toLowerCase() as Token['kind'];
-      const text = decodeQuotedText(match[2]);
+      const text = decodePokemonLuaString(match[2]);
       if (kind === 'cont' || kind === 'para') {
         tokens.push({ kind });
       }
@@ -172,7 +172,7 @@ export function parsePokemonLuaBlock(lines: string[], currentLine: number): Poke
     return { blockName: null, windows: [] };
   }
 
-  const text = decodeQuotedText(entry.sourceText);
+  const text = decodePokemonLuaString(entry.sourceText);
   return { blockName: entry.blockName, windows: buildWindows(tokenize(text)) };
 }
 

@@ -16,7 +16,25 @@ const defaults: PreviewConfiguration = {
     playerName: 'NmJogad',
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
-  }
+  },
+  pokemonFrlgReplacements: {
+    playerName: 'RED',
+    rivalName: 'GREEN',
+    stringVar1: '1',
+    stringVar2: '2',
+    stringVar3: '3'
+  },
+  pokemonFrlgGender: 'male',
+  pokemonFrlgFontType: 'normal',
+  pokemonRseReplacements: {
+    playerName: 'RED',
+    rivalName: 'GREEN',
+    stringVar1: '1',
+    stringVar2: '2',
+    stringVar3: '3'
+  },
+  pokemonRseGender: 'male',
+  pokemonRseFontType: 'normal'
 };
 
 export interface PokemonAutoAdjustStatus {
@@ -120,7 +138,10 @@ export function usePreviewState() {
 
   const updateConfiguration = (
     key: keyof PreviewConfiguration,
-    value: string | number | PreviewConfiguration['pokemonReplacements']
+    value: string
+      | number
+      | PreviewConfiguration['pokemonReplacements']
+      | PreviewConfiguration['pokemonFrlgReplacements']
   ) => {
     setConfiguration((current) => ({ ...current, [key]: value }));
     vscodeApi.postMessage({ type: 'updateConfig', key, value });

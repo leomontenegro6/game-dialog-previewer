@@ -4,8 +4,9 @@ import { parseCastlevaniaBlock } from './parsers/castlevania';
 import { parseMetroidBlock } from './parsers/metroid';
 import { findPokemonLuaEntry, parsePokemonBlock } from './parsers/pokemon';
 import { parseMmbnBlock } from './parsers/mmbn';
+import { parsePokemonFrlgBlock } from './parsers/pokemonFrlg';
 import { PreviewerProvider } from './previewerProvider';
-import { GameId, MetroidFontType, PokemonAutoAdjustContext, PokemonPreviewType, PokemonReplacementPatterns, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
+import { GameId, MetroidFontType, PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonPreviewType, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
 
 const defaultConfiguration: PreviewConfiguration = {
   game: 'mmbn1',
@@ -19,7 +20,25 @@ const defaultConfiguration: PreviewConfiguration = {
     playerName: 'NmJogad',
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
-  }
+  },
+  pokemonFrlgReplacements: {
+    playerName: 'RED',
+    rivalName: 'GREEN',
+    stringVar1: '1',
+    stringVar2: '2',
+    stringVar3: '3'
+  },
+  pokemonFrlgGender: 'male',
+  pokemonFrlgFontType: 'normal',
+  pokemonRseReplacements: {
+    playerName: 'RED',
+    rivalName: 'GREEN',
+    stringVar1: '1',
+    stringVar2: '2',
+    stringVar3: '3'
+  },
+  pokemonRseGender: 'male',
+  pokemonRseFontType: 'normal'
 };
 
 function normalizePokemonPreviewType(value: unknown): PokemonPreviewType {
@@ -62,6 +81,66 @@ function getPokemonReplacements(value: unknown): PokemonReplacementPatterns {
   };
 }
 
+function getPokemonFrlgReplacements(value: unknown): PokemonFrlgReplacementPatterns {
+  if (!isRecord(value)) {
+    return defaultConfiguration.pokemonFrlgReplacements;
+  }
+  return {
+    playerName: typeof value.playerName === 'string'
+      ? value.playerName
+      : defaultConfiguration.pokemonFrlgReplacements.playerName,
+    rivalName: typeof value.rivalName === 'string'
+      ? value.rivalName
+      : defaultConfiguration.pokemonFrlgReplacements.rivalName,
+    stringVar1: typeof value.stringVar1 === 'string'
+      ? value.stringVar1
+      : defaultConfiguration.pokemonFrlgReplacements.stringVar1,
+    stringVar2: typeof value.stringVar2 === 'string'
+      ? value.stringVar2
+      : defaultConfiguration.pokemonFrlgReplacements.stringVar2,
+    stringVar3: typeof value.stringVar3 === 'string'
+      ? value.stringVar3
+      : defaultConfiguration.pokemonFrlgReplacements.stringVar3
+  };
+}
+
+function getPokemonRseReplacements(value: unknown): PokemonRseReplacementPatterns {
+  if (!isRecord(value)) {
+    return defaultConfiguration.pokemonRseReplacements;
+  }
+  return {
+    playerName: typeof value.playerName === 'string'
+      ? value.playerName
+      : defaultConfiguration.pokemonRseReplacements.playerName,
+    rivalName: typeof value.rivalName === 'string'
+      ? value.rivalName
+      : defaultConfiguration.pokemonRseReplacements.rivalName,
+    stringVar1: typeof value.stringVar1 === 'string'
+      ? value.stringVar1
+      : defaultConfiguration.pokemonRseReplacements.stringVar1,
+    stringVar2: typeof value.stringVar2 === 'string'
+      ? value.stringVar2
+      : defaultConfiguration.pokemonRseReplacements.stringVar2,
+    stringVar3: typeof value.stringVar3 === 'string'
+      ? value.stringVar3
+      : defaultConfiguration.pokemonRseReplacements.stringVar3
+  };
+}
+
+function getPokemonFrlgGender(value: unknown): PokemonFrlgGender {
+  return value === 'female' ? 'female' : 'male';
+}
+
+function getPokemonFrlgFontType(value: unknown): PokemonFrlgFontType {
+  return value === 'small' || value === 'extraSmall' ? value : 'normal';
+}
+
+function getPokemonRseFontType(value: unknown): PokemonRseFontType {
+  return value === 'small' || value === 'short' || value === 'narrow' || value === 'smallNarrow'
+    ? value
+    : 'normal';
+}
+
 function getConfiguration(): PreviewConfiguration {
   const settings = vscode.workspace.getConfiguration('gameDialogPreviewer');
   const selectedGame = settings.get<unknown>('game');
@@ -87,15 +166,33 @@ function getConfiguration(): PreviewConfiguration {
         : 'vanilla';
   const pokemonPreviewType = normalizePokemonPreviewType(settings.get<unknown>('pokemonPreviewType'));
   const pokemonReplacements = getPokemonReplacements(settings.get<unknown>('pokemonReplacements'));
+  const pokemonFrlgReplacements = getPokemonFrlgReplacements(
+    settings.get<unknown>('pokemonFrlgReplacements')
+  );
+  const pokemonFrlgGender = getPokemonFrlgGender(settings.get<unknown>('pokemonFrlgGender'));
+  const pokemonFrlgFontType = getPokemonFrlgFontType(settings.get<unknown>('pokemonFrlgFontType'));
+  const pokemonRseFontType = getPokemonRseFontType(settings.get<unknown>('pokemonRseFontType'));
+  const pokemonRseReplacements = getPokemonRseReplacements(settings.get<unknown>('pokemonRseReplacements'));
+  const pokemonRseGender: PokemonRseGender = settings.get<unknown>('pokemonRseGender') === 'female'
+    ? 'female'
+    : 'male';
 
   return {
     game: isGameId(normalizedGame) ? normalizedGame : defaultConfiguration.game,
     mmbnPreviewType: previewType,
-    zoom: zoom === 1 || zoom === 2 || zoom === 3 ? zoom : defaultConfiguration.zoom,
+    zoom: zoom === 1 || zoom === 1.5 || zoom === 2 || zoom === 3
+      ? zoom
+      : defaultConfiguration.zoom,
     metroidDialogType: dialogType,
     metroidFontType,
     pokemonPreviewType,
-    pokemonReplacements
+    pokemonReplacements,
+    pokemonFrlgReplacements,
+    pokemonFrlgGender,
+    pokemonFrlgFontType,
+    pokemonRseReplacements,
+    pokemonRseGender,
+    pokemonRseFontType
   };
 }
 
@@ -111,6 +208,9 @@ function getFileExpectation(
   }
   if (game === 'pokemon') {
     return { extension: '.asm', expected: '.asm or .lua' };
+  }
+  if (game === 'pokemon-frlg' || game === 'pokemon-rse') {
+    return { extension: '.lua', expected: '.lua (gen1recomp), .xml (PokéMMO), or .c (pret/pokefirered forks)' };
   }
   return { extension: '.asm', expected: '.asm' };
 }
@@ -129,11 +229,14 @@ function createPreview(
   const expectation = getFileExpectation(game, pokemonPreviewType);
   const isMmbnFile = game.startsWith('mmbn') && (extension === '.tpl' || extension === '.tlp');
   const isPokemonFile = game === 'pokemon' && (extension === '.asm' || extension === '.lua');
+  const isPokemonGen3File = (game === 'pokemon-frlg' || game === 'pokemon-rse')
+    && (extension === '.lua' || extension === '.xml' || extension === '.c');
   const isOtherSupportedFile = !game.startsWith('mmbn')
     && game !== 'pokemon'
+    && game !== 'pokemon-frlg'
     && extension === expectation.extension;
 
-  if (!isMmbnFile && !isPokemonFile && !isOtherSupportedFile) {
+  if (!isMmbnFile && !isPokemonFile && !isPokemonGen3File && !isOtherSupportedFile) {
     return {
       status: 'unsupported-file',
       game,
@@ -200,6 +303,19 @@ function createPreview(
     };
   }
 
+  if (game === 'pokemon-frlg' || game === 'pokemon-rse') {
+    const format = extension === '.lua' ? 'lua' : extension === '.c' ? 'c' : 'xml';
+    const block = parsePokemonFrlgBlock(lines, currentLine, format);
+    return {
+      status: block.blockName && block.windows.length > 0 ? 'ready' : 'no-block',
+      game,
+      fileName,
+      blockName: block.blockName ?? undefined,
+      strings: block.windows.flatMap((window) => window.lines),
+      pokemonWindows: block.windows
+    };
+  }
+
   const block = parseMetroidBlock(lines, currentLine);
   return {
     status: block.blockName && block.strings.length > 0 ? 'ready' : 'no-block',
@@ -212,14 +328,32 @@ function createPreview(
 
 function isConfigurationKey(
   value: string
-): value is 'game' | 'mmbnPreviewType' | 'zoom' | 'metroidDialogType' | 'metroidFontType' | 'pokemonPreviewType' | 'pokemonReplacements' {
+): value is 'game'
+  | 'mmbnPreviewType'
+  | 'zoom'
+  | 'metroidDialogType'
+  | 'metroidFontType'
+  | 'pokemonPreviewType'
+  | 'pokemonReplacements'
+  | 'pokemonFrlgReplacements'
+  | 'pokemonFrlgGender'
+  | 'pokemonFrlgFontType'
+  | 'pokemonRseReplacements'
+  | 'pokemonRseGender'
+  | 'pokemonRseFontType' {
   return value === 'game'
     || value === 'mmbnPreviewType'
     || value === 'zoom'
     || value === 'metroidDialogType'
     || value === 'metroidFontType'
     || value === 'pokemonPreviewType'
-    || value === 'pokemonReplacements';
+    || value === 'pokemonReplacements'
+    || value === 'pokemonFrlgReplacements'
+    || value === 'pokemonFrlgGender'
+    || value === 'pokemonFrlgFontType'
+    || value === 'pokemonRseReplacements'
+    || value === 'pokemonRseGender'
+    || value === 'pokemonRseFontType';
 }
 
 export function activate(context: vscode.ExtensionContext): void {

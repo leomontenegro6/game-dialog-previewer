@@ -92,7 +92,7 @@ function tokenizeSource(
       { pattern: /^\{PROMPT\}/i, value: '', prompt: true },
       { pattern: /^<PK><MN>/i, value: 'PkMn' },
       { pattern: /^\{PLAYER\}|^<PLAYER>/i, value: replacements.playerName },
-      { pattern: /^\{STRBUF\}|^<STRBUF>|^%s/i, value: replacements.stringBuffer },
+      { pattern: /^\{STRBUF\}|^\{TARGET\}|^\{USER\}|^\{ENEMY\}|^<STRBUF>|^%s/i, value: replacements.stringBuffer },
       { pattern: /^\{NUM\}|^<NUM>|^%d/i, value: replacements.number },
       { pattern: /^#/i, value: replacements.pokemonName }
     ];
