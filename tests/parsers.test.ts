@@ -33,7 +33,7 @@ import {
   getPokemonVwfSafeWidth,
   isPokemonLineOverflowing
 } from '../webview/utils/pokemonAutoAdjust';
-import { normalizePokemonGen3Variables } from '../webview/utils/pokemonGen3Text';
+import { normalizePokemonGenderedText, normalizePokemonGen3Variables } from '../webview/utils/pokemonGen3Text';
 
 test('MMBN parser extracts multiple messages and multiline text', () => {
   const lines = ['{', '"First message"', 'clearMsg', '"""', 'Second', 'message', '"""', '}'];
@@ -396,6 +396,28 @@ test('Pokemon Gen 3 replacement patterns resolve gendered variants and PKMN glyp
     'boa a A'
   );
   assert.equal(normalizePokemonGen3Variables('{PKMN}'), FRLG_PKMN_GLYPHS);
+});
+
+test('Pokemon Gen 3 masculine-only o tags are hidden for female characters', () => {
+  assert.equal(
+    normalizePokemonGen3Variables('{o} {O}', undefined, 'male'),
+    'o O'
+  );
+  assert.equal(
+    normalizePokemonGen3Variables('{o} {O}', undefined, 'female'),
+    ' '
+  );
+});
+
+test('Pokemon Gen 1/2 preview resolves the Gen 3 gender tags', () => {
+  assert.equal(
+    normalizePokemonGenderedText('{bom_boa} {eu_ua} {o_a} {O_A} {a} {A} {o} {O}', 'male'),
+    'bom eu o O   o O'
+  );
+  assert.equal(
+    normalizePokemonGenderedText('{bom_boa} {eu_ua} {o_a} {O_A} {a} {A} {o} {O}', 'female'),
+    'boa ua a A a A  '
+  );
 });
 
 test('Pokemon FRLG preview renders the PKMN tag using the PkMn font glyphs', () => {

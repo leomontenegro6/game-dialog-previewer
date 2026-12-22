@@ -1,5 +1,5 @@
 import type {
-  PokemonGen3Gender,
+  PokemonGender,
   PokemonGen3ReplacementPatterns
 } from '../../src/types';
 import { FRLG_PKMN_GLYPHS } from '../charmaps/pokemon/gen3Frlg';
@@ -12,10 +12,42 @@ export const DEFAULT_POKEMON_GEN3_REPLACEMENTS: PokemonGen3ReplacementPatterns =
   stringVar3: '3'
 };
 
+export function normalizePokemonGenderedText(
+  text: string,
+  gender: PokemonGender = 'male'
+): string {
+  return text.replace(/\{([^{}]+)\}/g, (_tag, name: string) => {
+    const normalizedName = name.toLowerCase();
+    if (normalizedName === 'a') {
+      return gender === 'female' ? name : '';
+    }
+    if (normalizedName === 'o') {
+      return gender === 'male' ? name : '';
+    }
+    if (
+      normalizedName.startsWith('str_var_')
+      || /^\d+$/.test(normalizedName)
+      || normalizedName === 'player'
+      || normalizedName === 'rival'
+      || normalizedName === '01'
+      || normalizedName === '06'
+      || normalizedName === 'pkmn'
+      || normalizedName.startsWith('font_')
+    ) {
+      return name;
+    }
+    if (name.includes('_')) {
+      const variants = name.split('_');
+      return variants[gender === 'male' ? 0 : variants.length - 1];
+    }
+    return name;
+  });
+}
+
 export function normalizePokemonGen3Variables(
   text: string,
   replacements: PokemonGen3ReplacementPatterns = DEFAULT_POKEMON_GEN3_REPLACEMENTS,
-  gender: PokemonGen3Gender = 'male'
+  gender: PokemonGender = 'male'
 ): string {
   return text.replace(/\{([^{}]+)\}/g, (_tag, name: string) => {
     const normalizedName = name.toLowerCase();
@@ -39,17 +71,10 @@ export function normalizePokemonGen3Variables(
       case 'pkmn':
         return FRLG_PKMN_GLYPHS;
       default:
-        if (normalizedName === 'a') {
-          return gender === 'female' ? name : '';
-        }
         if (normalizedName.startsWith('str_var_') || /^\d+$/.test(normalizedName)) {
           return name;
         }
-        if (name.includes('_')) {
-          const variants = name.split('_');
-          return variants[gender === 'male' ? 0 : variants.length - 1];
-        }
-        return name;
+        return normalizePokemonGenderedText(`{${name}}`, gender);
     }
   });
 }

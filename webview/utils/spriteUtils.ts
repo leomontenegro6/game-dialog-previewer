@@ -22,7 +22,7 @@ function getAssetsBase(): string {
   return document.getElementById('root')?.getAttribute('data-assets-base') ?? '';
 }
 
-export const getPokemonAssetUri = (fileName: string, generation = 'gen2'): string =>
+export const getPokemonAssetUri = (fileName: string, generation = 'gen1-2'): string =>
   `${getAssetsBase()}/pokemon/${generation}/${fileName}`;
 
 export const getFontSpriteUri = (gameType: string): string => {

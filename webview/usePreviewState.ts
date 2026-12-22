@@ -17,6 +17,7 @@ const defaults: PreviewConfiguration = {
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
   },
+  pokemonGender: 'male',
   pokemonFrlgReplacements: {
     playerName: 'RED',
     rivalName: 'GREEN',

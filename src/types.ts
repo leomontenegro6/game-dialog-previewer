@@ -9,7 +9,8 @@ export const gameIds = [
   'mzm-projectzm',
   'mf-vanilla',
   'mf-mzmlike',
-  'pokemon',
+  'pokemon-gen1',
+  'pokemon-gen2',
   'pokemon-frlg',
   'pokemon-rse'
 ] as const;
@@ -48,9 +49,9 @@ export interface PokemonGen3ReplacementPatterns {
 export type PokemonFrlgReplacementPatterns = PokemonGen3ReplacementPatterns;
 export type PokemonRseReplacementPatterns = PokemonGen3ReplacementPatterns;
 
-export type PokemonGen3Gender = 'male' | 'female';
-export type PokemonFrlgGender = PokemonGen3Gender;
-export type PokemonRseGender = PokemonGen3Gender;
+export type PokemonGender = 'male' | 'female';
+export type PokemonFrlgGender = PokemonGender;
+export type PokemonRseGender = PokemonGender;
 
 export type PreviewStatus = 'no-editor' | 'unsupported-file' | 'no-block' | 'ready';
 
@@ -89,6 +90,7 @@ export interface PreviewConfiguration {
   metroidFontType: MetroidFontType;
   pokemonPreviewType: PokemonPreviewType;
   pokemonReplacements: PokemonReplacementPatterns;
+  pokemonGender: PokemonGender;
   pokemonFrlgReplacements: PokemonFrlgReplacementPatterns;
   pokemonFrlgGender: PokemonFrlgGender;
   pokemonFrlgFontType: PokemonFrlgFontType;

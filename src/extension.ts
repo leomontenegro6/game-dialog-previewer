@@ -6,7 +6,7 @@ import { findPokemonLuaEntry, parsePokemonBlock } from './parsers/pokemon';
 import { parseMmbnBlock } from './parsers/mmbn';
 import { parsePokemonFrlgBlock } from './parsers/pokemonFrlg';
 import { PreviewerProvider } from './previewerProvider';
-import { GameId, MetroidFontType, PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonPreviewType, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
+import { GameId, MetroidFontType, PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonGender, PokemonPreviewType, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, gameIds, isGameId } from './types';
 
 const defaultConfiguration: PreviewConfiguration = {
   game: 'mmbn1',
@@ -21,6 +21,7 @@ const defaultConfiguration: PreviewConfiguration = {
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
   },
+  pokemonGender: 'male',
   pokemonFrlgReplacements: {
     playerName: 'RED',
     rivalName: 'GREEN',
@@ -131,6 +132,10 @@ function getPokemonFrlgGender(value: unknown): PokemonFrlgGender {
   return value === 'female' ? 'female' : 'male';
 }
 
+function getPokemonGender(value: unknown): PokemonGender {
+  return value === 'female' ? 'female' : 'male';
+}
+
 function getPokemonFrlgFontType(value: unknown): PokemonFrlgFontType {
   return value === 'small' || value === 'extraSmall' ? value : 'normal';
 }
@@ -146,8 +151,8 @@ function getConfiguration(): PreviewConfiguration {
   const selectedGame = settings.get<unknown>('game');
   const normalizedGame = selectedGame === 'cdos'
     ? 'castlevania'
-    : selectedGame === 'pokemon-gen1' || selectedGame === 'pokemon-gen2'
-      ? 'pokemon'
+    : selectedGame === 'pokemon'
+      ? 'pokemon-gen1'
       : selectedGame === 'mzm-projectzm'
         ? 'mzm-vanilla'
         : selectedGame === 'mf-mzmlike'
@@ -166,6 +171,7 @@ function getConfiguration(): PreviewConfiguration {
         : 'vanilla';
   const pokemonPreviewType = normalizePokemonPreviewType(settings.get<unknown>('pokemonPreviewType'));
   const pokemonReplacements = getPokemonReplacements(settings.get<unknown>('pokemonReplacements'));
+  const pokemonGender = getPokemonGender(settings.get<unknown>('pokemonGender'));
   const pokemonFrlgReplacements = getPokemonFrlgReplacements(
     settings.get<unknown>('pokemonFrlgReplacements')
   );
@@ -187,6 +193,7 @@ function getConfiguration(): PreviewConfiguration {
     metroidFontType,
     pokemonPreviewType,
     pokemonReplacements,
+    pokemonGender,
     pokemonFrlgReplacements,
     pokemonFrlgGender,
     pokemonFrlgFontType,
@@ -206,7 +213,7 @@ function getFileExpectation(
   if (game === 'castlevania') {
     return { extension: '.csv', expected: '.csv' };
   }
-  if (game === 'pokemon') {
+  if (game === 'pokemon-gen1' || game === 'pokemon-gen2') {
     return { extension: '.asm', expected: '.asm or .lua' };
   }
   if (game === 'pokemon-frlg' || game === 'pokemon-rse') {
@@ -228,12 +235,15 @@ function createPreview(
   const extension = path.extname(fileName).toLowerCase();
   const expectation = getFileExpectation(game, pokemonPreviewType);
   const isMmbnFile = game.startsWith('mmbn') && (extension === '.tpl' || extension === '.tlp');
-  const isPokemonFile = game === 'pokemon' && (extension === '.asm' || extension === '.lua');
+  const isPokemonFile = (game === 'pokemon-gen1' || game === 'pokemon-gen2')
+    && (extension === '.asm' || extension === '.lua');
   const isPokemonGen3File = (game === 'pokemon-frlg' || game === 'pokemon-rse')
     && (extension === '.lua' || extension === '.xml' || extension === '.c');
   const isOtherSupportedFile = !game.startsWith('mmbn')
-    && game !== 'pokemon'
+    && game !== 'pokemon-gen1'
+    && game !== 'pokemon-gen2'
     && game !== 'pokemon-frlg'
+    && game !== 'pokemon-rse'
     && extension === expectation.extension;
 
   if (!isMmbnFile && !isPokemonFile && !isPokemonGen3File && !isOtherSupportedFile) {
@@ -269,7 +279,7 @@ function createPreview(
     };
   }
 
-  if (game === 'pokemon') {
+  if (game === 'pokemon-gen1' || game === 'pokemon-gen2') {
     const block = parsePokemonBlock(
       lines,
       currentLine,
@@ -335,6 +345,7 @@ function isConfigurationKey(
   | 'metroidFontType'
   | 'pokemonPreviewType'
   | 'pokemonReplacements'
+  | 'pokemonGender'
   | 'pokemonFrlgReplacements'
   | 'pokemonFrlgGender'
   | 'pokemonFrlgFontType'
@@ -348,6 +359,7 @@ function isConfigurationKey(
     || value === 'metroidFontType'
     || value === 'pokemonPreviewType'
     || value === 'pokemonReplacements'
+    || value === 'pokemonGender'
     || value === 'pokemonFrlgReplacements'
     || value === 'pokemonFrlgGender'
     || value === 'pokemonFrlgFontType'
@@ -388,7 +400,7 @@ export function activate(context: vscode.ExtensionContext): void {
         || editor.document.uri.toString() !== autoAdjustContext.uri
         || editor.document.version !== autoAdjustContext.documentVersion
         || editor.selection.active.line !== autoAdjustContext.lineNumber
-        || currentConfiguration.game !== 'pokemon'
+        || (currentConfiguration.game !== 'pokemon-gen1' && currentConfiguration.game !== 'pokemon-gen2')
         || currentConfiguration.pokemonPreviewType !== 'pokemon_vwf_gen1recomp'
         || path.extname(editor.document.fileName).toLowerCase() !== '.lua'
       ) {
@@ -456,7 +468,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const currentConfiguration = getConfiguration();
       if (
         !editor
-        || currentConfiguration.game !== 'pokemon'
+        || (currentConfiguration.game !== 'pokemon-gen1' && currentConfiguration.game !== 'pokemon-gen2')
         || currentConfiguration.pokemonPreviewType !== 'pokemon_vwf_gen1recomp'
         || path.extname(editor.document.fileName).toLowerCase() !== '.lua'
       ) {

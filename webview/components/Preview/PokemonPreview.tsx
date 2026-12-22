@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { PokemonPreviewType, PokemonReplacementPatterns, PokemonWindow } from '../../../src/types';
+import type { PokemonGender, PokemonPreviewType, PokemonReplacementPatterns, PokemonWindow } from '../../../src/types';
 import { POKEMON_GEN2_CHAR_MAP } from '../../charmaps/pokemon/gen2';
 import { isPokemonLineOverflowing } from '../../utils/pokemonAutoAdjust';
+import { normalizePokemonGenderedText } from '../../utils/pokemonGen3Text';
 import { getPokemonAssetUri } from '../../utils/spriteUtils';
 
 export interface NormalizedPokemonText {
@@ -68,8 +69,12 @@ const PokemonLine: React.FC<{
   text: string;
   vwf: boolean;
   replacements: PokemonReplacementPatterns;
-}> = ({ text, vwf, replacements }) => {
-  const normalized = normalizeTextWithHighlights(text, replacements);
+  gender: PokemonGender;
+}> = ({ text, vwf, replacements, gender }) => {
+  const normalized = normalizeTextWithHighlights(
+    normalizePokemonGenderedText(text, gender),
+    replacements
+  );
 
   if (vwf) {
     const characters = Array.from(normalized.text);
@@ -169,7 +174,8 @@ const PokemonWindow: React.FC<{
   windows: PokemonWindow[];
   vwf: boolean;
   replacements: PokemonReplacementPatterns;
-}> = ({ windows, vwf, replacements }) => {
+  gender: PokemonGender;
+}> = ({ windows, vwf, replacements, gender }) => {
   const lineCount = windows.reduce((count, window) => count + window.lines.slice(0, 2).length, 0);
   const bodyHeight = Math.max(32, lineCount * 16);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -245,6 +251,7 @@ const PokemonWindow: React.FC<{
                   text={line}
                   vwf={vwf}
                   replacements={replacements}
+                  gender={gender}
                   key={`${windowIndex}-${lineIndex}`}
                 />
               ))}
@@ -265,7 +272,8 @@ export const PokemonPreview: React.FC<{
   previewType: PokemonPreviewType;
   zoom: number;
   replacements: PokemonReplacementPatterns;
-}> = ({ windows, previewType, zoom, replacements }) => {
+  gender: PokemonGender;
+}> = ({ windows, previewType, zoom, replacements, gender }) => {
   const vwf = previewType === 'pokemon_vwf_gen1recomp'
     || previewType === 'pokemon_gen2_vwf_asm'
     || previewType === 'pokemon_gen2_vwf_lua';
@@ -278,7 +286,13 @@ export const PokemonPreview: React.FC<{
         style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
       >
         {groupPokemonWindows(windows).map((group, index) => (
-          <PokemonWindow windows={group} vwf={vwf} replacements={replacements} key={index} />
+          <PokemonWindow
+            windows={group}
+            vwf={vwf}
+            replacements={replacements}
+            gender={gender}
+            key={index}
+          />
         ))}
       </div>
     </div>

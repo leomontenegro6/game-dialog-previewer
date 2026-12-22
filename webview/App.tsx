@@ -17,7 +17,8 @@ const gameOptions = [
   { value: 'castlevania', label: 'Castlevania: Dawn of Sorrow' },
   { value: 'mzm-vanilla', label: 'Metroid Zero Mission' },
   { value: 'mf-vanilla', label: 'Metroid Fusion' },
-  { value: 'pokemon', label: 'Pokémon Red/Blue/Yellow/Gold/Silver/Crystal' },
+  { value: 'pokemon-gen1', label: 'Pokémon Red/Blue/Yellow' },
+  { value: 'pokemon-gen2', label: 'Pokémon Gold/Silver/Crystal' },
   { value: 'pokemon-frlg', label: 'Pokémon FireRed/LeafGreen' },
   { value: 'pokemon-rse', label: 'Pokémon Ruby/Sapphire/Emerald' }
 ];
@@ -26,7 +27,7 @@ const gameGroups = [
   { label: 'MMBN', options: gameOptions.slice(0, 5) },
   { label: 'Castlevania', options: gameOptions.slice(5, 6) },
   { label: 'Metroid', options: gameOptions.slice(6, 8) },
-  { label: 'Pokemon', options: gameOptions.slice(8, 11) }
+  { label: 'Pokemon', options: gameOptions.slice(8) }
 ];
 
 const mmbnPreviewOptions: Record<string, Array<{ value: string; label: string }>> = {
@@ -94,9 +95,12 @@ export const App: React.FC = () => {
   const game = configuration.game;
   const isMmbn = game.startsWith('mmbn');
   const isMetroid = game.startsWith('mzm-') || game.startsWith('mf-');
-  const isPokemon = game === 'pokemon';
+  const isPokemonGen1 = game === 'pokemon-gen1';
+  const isPokemonGen2 = game === 'pokemon-gen2';
+  const isPokemon = isPokemonGen1 || isPokemonGen2;
   const isPokemonFrlg = game === 'pokemon-frlg';
   const isPokemonRse = game === 'pokemon-rse';
+  const isPokemonGame = isPokemon || isPokemonFrlg || isPokemonRse;
   const selectedMetroidFontType = game === 'mzm-vanilla'
     ? configuration.metroidFontType === 'projectzm' ? 'projectzm' : 'vanilla'
     : configuration.metroidFontType === 'mzmlike' ? 'mzmlike' : 'vanilla';
@@ -238,7 +242,7 @@ export const App: React.FC = () => {
           </label>
         )}
 
-        {(isPokemon || isPokemonFrlg || isPokemonRse) && (
+        {isPokemonGame && (
           <label className="control-group">
             <span>Preview type</span>
             {isPokemonFrlg ? (
@@ -275,13 +279,15 @@ export const App: React.FC = () => {
           </label>
         )}
 
-        {(isPokemonFrlg || isPokemonRse) && (
+        {isPokemonGame && !isPokemonGen1 && (
           <label className="control-group">
             <span>Character gender</span>
             <select
-              value={isPokemonFrlg ? configuration.pokemonFrlgGender : configuration.pokemonRseGender}
+              value={isPokemon
+                ? configuration.pokemonGender
+                : isPokemonFrlg ? configuration.pokemonFrlgGender : configuration.pokemonRseGender}
               onChange={(event) => updateConfiguration(
-                isPokemonFrlg ? 'pokemonFrlgGender' : 'pokemonRseGender',
+                isPokemon ? 'pokemonGender' : isPokemonFrlg ? 'pokemonFrlgGender' : 'pokemonRseGender',
                 event.target.value
               )}
             >
@@ -517,6 +523,7 @@ export const App: React.FC = () => {
           previewType={configuration.pokemonPreviewType}
           zoom={configuration.zoom}
           replacements={configuration.pokemonReplacements}
+          gender={configuration.pokemonGender}
         />
       )}
       {preview.status === 'ready' && isPokemonFrlg && (

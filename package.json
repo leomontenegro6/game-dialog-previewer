@@ -2,7 +2,7 @@
   "name": "game-dialog-previewer",
   "displayName": "Game Dialog Previewer",
   "description": "Preview game dialogue from supported localization scripts in VS Code",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "SolidOne",
   "repository": "https://github.com/leomontenegro6/game-dialog-previewer",
   "engines": {
@@ -67,7 +67,8 @@
             "castlevania",
             "mzm-vanilla",
             "mf-vanilla",
-            "pokemon",
+            "pokemon-gen1",
+            "pokemon-gen2",
             "pokemon-frlg",
             "pokemon-rse"
           ],
@@ -261,6 +262,15 @@
           },
           "additionalProperties": false,
           "description": "Replacement values for Pokemon dialogue patterns"
+        },
+        "gameDialogPreviewer.pokemonGender": {
+          "type": "string",
+          "default": "male",
+          "enum": [
+            "male",
+            "female"
+          ],
+          "description": "Character gender used to resolve gendered Pokémon Gen 1/2 text tags"
         },
         "gameDialogPreviewer.pokemonFrlgReplacements": {
           "type": "object",

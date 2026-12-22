@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Fusion Pixel 10px Prop latin';
-  src: url('../../../assets/pokemon/gen2/fusion_pixel_font/fusion-pixel-10px-proportional-latin.ttf') format('truetype');
+  src: url('../../../assets/pokemon/gen1-2/fusion_pixel_font/fusion-pixel-10px-proportional-latin.ttf') format('truetype');
   font-display: block;
 }
 
@@ -69,11 +69,11 @@
 }
 
 .pokemon-window-start {
-  background-image: url('../../../assets/pokemon/gen2/window_start.png');
+  background-image: url('../../../assets/pokemon/gen1-2/window_start.png');
 }
 
 .pokemon-window-end {
-  background-image: url('../../../assets/pokemon/gen2/window_end.png');
+  background-image: url('../../../assets/pokemon/gen1-2/window_end.png');
 }
 
 .pokemon-window-body {
@@ -83,7 +83,7 @@
   padding: 8px 8px 0;
   box-sizing: border-box;
   background-color: #fff;
-  background-image: url('../../../assets/pokemon/gen2/window_side_grid.png'), url('../../../assets/pokemon/gen2/window_side_grid.png');
+  background-image: url('../../../assets/pokemon/gen1-2/window_side_grid.png'), url('../../../assets/pokemon/gen1-2/window_side_grid.png');
   background-position: left top, right top;
   background-repeat: repeat-y;
 }
@@ -134,7 +134,7 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  background-image: url('../../../assets/pokemon/gen2/font.png');
+  background-image: url('../../../assets/pokemon/gen1-2/font.png');
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
