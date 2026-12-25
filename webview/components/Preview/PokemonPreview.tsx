@@ -14,6 +14,7 @@ export interface NormalizedPokemonText {
 const defaultReplacements: PokemonReplacementPatterns = {
   pokemonName: 'POK\u00E9',
   playerName: 'NmJogad',
+  rivalName: 'Blue',
   stringBuffer: 'ItemOuPok\u00E9mo',
   number: '10'
 };
@@ -22,7 +23,7 @@ export function normalizeTextWithHighlights(
   text: string,
   replacements: PokemonReplacementPatterns = defaultReplacements
 ): NormalizedPokemonText {
-  const pattern = /(\{PROMPT\})|(<PK><MN>)|#|(\{PLAYER\}|<PLAYER>)|(\{STRBUF\}|\{TARGET\}|\{USER\}|\{ENEMY\}|<STRBUF>|%s)|(\{NUM\}|<NUM>|%d)/gi;
+  const pattern = /(\{PROMPT\})|(<PK><MN>)|#|(\{PLAYER\}|<PLAYER>)|(\{RIVAL\}|<RIVAL>)|(\{STRBUF\}|\{TARGET\}|\{USER\}|\{ENEMY\}|<STRBUF>|%s)|(\{NUM\}|<NUM>|%d)/gi;
   const parts: string[] = [];
   const highlighted: boolean[] = [];
   const prompts: boolean[] = [];
@@ -47,7 +48,9 @@ export function normalizeTextWithHighlights(
         : match[3]
           ? replacements.playerName
           : match[4]
-            ? replacements.stringBuffer
+            ? replacements.rivalName
+            : match[5]
+              ? replacements.stringBuffer
             : replacements.number;
       append(replacement, match[0] !== '#');
     }

@@ -14,6 +14,7 @@ const defaults: PreviewConfiguration = {
   pokemonReplacements: {
     pokemonName: 'POK\u00E9',
     playerName: 'NmJogad',
+    rivalName: 'Blue',
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
   },

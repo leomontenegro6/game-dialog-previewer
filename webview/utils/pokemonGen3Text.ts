@@ -34,13 +34,13 @@ export function normalizePokemonGenderedText(
       || normalizedName === 'pkmn'
       || normalizedName.startsWith('font_')
     ) {
-      return name;
+      return _tag;
     }
     if (name.includes('_')) {
       const variants = name.split('_');
       return variants[gender === 'male' ? 0 : variants.length - 1];
     }
-    return name;
+    return _tag;
   });
 }
 
@@ -74,7 +74,8 @@ export function normalizePokemonGen3Variables(
         if (normalizedName.startsWith('str_var_') || /^\d+$/.test(normalizedName)) {
           return name;
         }
-        return normalizePokemonGenderedText(`{${name}}`, gender);
+        const normalizedGenderedText = normalizePokemonGenderedText(`{${name}}`, gender);
+        return normalizedGenderedText === `{${name}}` ? name : normalizedGenderedText;
     }
   });
 }

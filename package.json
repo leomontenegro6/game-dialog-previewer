@@ -249,6 +249,11 @@
               "default": "NmJogad",
               "description": "Replacement for PLAYER tags"
             },
+            "rivalName": {
+              "type": "string",
+              "default": "Blue",
+              "description": "Replacement for RIVAL tags"
+            },
             "stringBuffer": {
               "type": "string",
               "default": "ItemOuPok\u00E9mo",

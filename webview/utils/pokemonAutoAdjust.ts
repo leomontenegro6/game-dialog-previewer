@@ -1,4 +1,5 @@
-import type { PokemonReplacementPatterns } from '../../src/types';
+import type { PokemonGender, PokemonReplacementPatterns } from '../../src/types';
+import { normalizePokemonGenderedText } from './pokemonGen3Text';
 
 export const POKEMON_VWF_SAFETY_MARGIN = 3;
 
@@ -11,6 +12,7 @@ interface TextAtom {
   source: string;
   runs: PokemonMeasureRun[];
   control?: 'line' | 'continuation' | 'paragraph';
+  preserveBreak?: boolean;
 }
 
 function isSpaceAtom(atom: TextAtom | undefined): boolean {
@@ -29,6 +31,33 @@ function trimLeadingSpaces(atoms: TextAtom[]): TextAtom[] {
   return atoms.slice(first);
 }
 
+function isEllipsisOnlyLine(atoms: TextAtom[]): boolean {
+  const text = atoms
+    .filter((atom) => !atom.control)
+    .map((atom) => atom.source)
+    .join('');
+  return text.length > 0 && /^[.\u2026\s]+$/u.test(text);
+}
+
+function preserveEllipsisOnlyBreaks(atoms: TextAtom[]): void {
+  let segmentStart = 0;
+  for (let index = 0; index < atoms.length; index++) {
+    if (!atoms[index].control) {
+      continue;
+    }
+
+    const nextBreak = atoms.findIndex((atom, nextIndex) => nextIndex > index && atom.control);
+    const segmentEnd = nextBreak >= 0 ? nextBreak : atoms.length;
+    if (
+      isEllipsisOnlyLine(atoms.slice(segmentStart, index))
+      && isEllipsisOnlyLine(atoms.slice(index + 1, segmentEnd))
+    ) {
+      atoms[index].preserveBreak = true;
+    }
+    segmentStart = index + 1;
+  }
+}
+
 export interface PokemonTextMeasurer {
   maxWidth: number;
   measure: (runs: PokemonMeasureRun[]) => number;
@@ -37,6 +66,10 @@ export interface PokemonTextMeasurer {
 
 export function getPokemonVwfSafeWidth(lineWidth: number): number {
   return lineWidth - POKEMON_VWF_SAFETY_MARGIN;
+}
+
+export function rejoinPokemonHyphenatedWords(source: string): string {
+  return source.replace(/-(\\(?:011|012|n))/gi, '');
 }
 
 export function isPokemonLineOverflowing(
@@ -52,7 +85,8 @@ export function isPokemonLineOverflowing(
 
 function tokenizeSource(
   source: string,
-  replacements: PokemonReplacementPatterns
+  replacements: PokemonReplacementPatterns,
+  gender: PokemonGender
 ): TextAtom[] {
   const atoms: TextAtom[] = [];
 
@@ -92,6 +126,7 @@ function tokenizeSource(
       { pattern: /^\{PROMPT\}/i, value: '', prompt: true },
       { pattern: /^<PK><MN>/i, value: 'PkMn' },
       { pattern: /^\{PLAYER\}|^<PLAYER>/i, value: replacements.playerName },
+      { pattern: /^\{RIVAL\}|^<RIVAL>/i, value: replacements.rivalName },
       { pattern: /^\{STRBUF\}|^\{TARGET\}|^\{USER\}|^\{ENEMY\}|^<STRBUF>|^%s/i, value: replacements.stringBuffer },
       { pattern: /^\{NUM\}|^<NUM>|^%d/i, value: replacements.number },
       { pattern: /^#/i, value: replacements.pokemonName }
@@ -109,6 +144,19 @@ function tokenizeSource(
       continue;
     }
 
+    const genderTag = remaining.match(/^\{[^{}]+\}/);
+    if (genderTag) {
+      const displayText = normalizePokemonGenderedText(genderTag[0], gender);
+      if (displayText !== genderTag[0]) {
+        atoms.push({
+          source: genderTag[0],
+          runs: Array.from(displayText).map((text) => ({ text }))
+        });
+        index += genderTag[0].length;
+        continue;
+      }
+    }
+
     const character = String.fromCodePoint(source.codePointAt(index)!);
     atoms.push({ source: character, runs: [{ text: character }] });
     index += character.length;
@@ -121,9 +169,11 @@ export function autoAdjustPokemonLuaText(
   source: string,
   replacements: PokemonReplacementPatterns,
   measure: (runs: PokemonMeasureRun[]) => number,
-  maxWidth: number
+  maxWidth: number,
+  gender: PokemonGender = 'male'
 ): string {
-  const atoms = tokenizeSource(source, replacements);
+  const atoms = tokenizeSource(rejoinPokemonHyphenatedWords(source), replacements, gender);
+  preserveEllipsisOnlyBreaks(atoms);
   let adjusted = '';
   let paragraph: TextAtom[] = [];
 
@@ -218,7 +268,7 @@ export function autoAdjustPokemonLuaText(
   };
 
   for (const atom of atoms) {
-    if (atom.control === 'paragraph') {
+    if (atom.control === 'paragraph' || atom.preserveBreak) {
       appendWrappedParagraph();
       adjusted += atom.source;
     } else {

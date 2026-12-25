@@ -18,6 +18,7 @@ const defaultConfiguration: PreviewConfiguration = {
   pokemonReplacements: {
     pokemonName: 'POK\u00E9',
     playerName: 'NmJogad',
+    rivalName: 'Blue',
     stringBuffer: 'ItemOuPok\u00E9mo',
     number: '10'
   },
@@ -61,9 +62,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function getPokemonReplacements(value: unknown): PokemonReplacementPatterns {
+function getPokemonReplacements(value: unknown, defaultRivalName: string): PokemonReplacementPatterns {
   if (!isRecord(value)) {
-    return defaultConfiguration.pokemonReplacements;
+    return { ...defaultConfiguration.pokemonReplacements, rivalName: defaultRivalName };
   }
 
   return {
@@ -73,6 +74,9 @@ function getPokemonReplacements(value: unknown): PokemonReplacementPatterns {
     playerName: typeof value.playerName === 'string'
       ? value.playerName
       : defaultConfiguration.pokemonReplacements.playerName,
+    rivalName: typeof value.rivalName === 'string'
+      ? value.rivalName
+      : defaultRivalName,
     stringBuffer: typeof value.stringBuffer === 'string'
       ? value.stringBuffer
       : defaultConfiguration.pokemonReplacements.stringBuffer,
@@ -170,7 +174,10 @@ function getConfiguration(): PreviewConfiguration {
         ? savedMetroidFontType
         : 'vanilla';
   const pokemonPreviewType = normalizePokemonPreviewType(settings.get<unknown>('pokemonPreviewType'));
-  const pokemonReplacements = getPokemonReplacements(settings.get<unknown>('pokemonReplacements'));
+  const pokemonReplacements = getPokemonReplacements(
+    settings.get<unknown>('pokemonReplacements'),
+    normalizedGame === 'pokemon-gen2' ? 'Silver' : 'Blue'
+  );
   const pokemonGender = getPokemonGender(settings.get<unknown>('pokemonGender'));
   const pokemonFrlgReplacements = getPokemonFrlgReplacements(
     settings.get<unknown>('pokemonFrlgReplacements')

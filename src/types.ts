@@ -34,6 +34,7 @@ export type PokemonRseFontType = 'normal' | 'small' | 'short' | 'narrow' | 'smal
 export interface PokemonReplacementPatterns {
   pokemonName: string;
   playerName: string;
+  rivalName: string;
   stringBuffer: string;
   number: string;
 }

@@ -31,7 +31,8 @@ import { getPokemonPreviewSize, normalizeText, normalizeTextWithHighlights } fro
 import {
   autoAdjustPokemonLuaText,
   getPokemonVwfSafeWidth,
-  isPokemonLineOverflowing
+  isPokemonLineOverflowing,
+  rejoinPokemonHyphenatedWords
 } from '../webview/utils/pokemonAutoAdjust';
 import { normalizePokemonGenderedText, normalizePokemonGen3Variables } from '../webview/utils/pokemonGen3Text';
 
@@ -420,6 +421,19 @@ test('Pokemon Gen 1/2 preview resolves the Gen 3 gender tags', () => {
   );
 });
 
+test('Pokemon Gen 1/2 preview preserves replacement tags for the replacement pass', () => {
+  assert.equal(
+    normalizeText(normalizePokemonGenderedText('{PLAYER} {STRBUF} {bom_boa}', 'male'), {
+      pokemonName: 'POKÉ',
+      playerName: 'WWWWWWW',
+      rivalName: 'Blue',
+      stringBuffer: 'ITEM',
+      number: '10'
+    }),
+    'WWWWWWW ITEM bom'
+  );
+});
+
 test('Pokemon FRLG preview renders the PKMN tag using the PkMn font glyphs', () => {
   const normalized = normalizeFrlgVariables('Catch {PKMN}!');
   assert.equal(normalized, `Catch ${FRLG_PKMN_GLYPHS}!`);
@@ -472,8 +486,8 @@ test('Pokemon FRLG font tags are case-insensitive, hidden, and can affect later 
 
 test('Pokemon text normalization replaces game variables with preview placeholders', () => {
   assert.equal(
-    normalizeText('#MON {PLAYER} <PLAYER> {STRBUF} {TARGET} {USER} {ENEMY} <STRBUF> %s {NUM} <NUM> %d'),
-    'POK\u00E9MON NmJogad NmJogad ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo 10 10 10'
+    normalizeText('#MON {PLAYER} <PLAYER> {RIVAL} <RIVAL> {STRBUF} {TARGET} {USER} {ENEMY} <STRBUF> %s {NUM} <NUM> %d'),
+    'POK\u00E9MON NmJogad NmJogad Blue Blue ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo ItemOuPok\u00E9mo 10 10 10'
   );
 });
 
@@ -482,6 +496,7 @@ test('Pokemon text normalization uses custom replacement values', () => {
     normalizeText('# {PLAYER} %s %d', {
       pokemonName: 'Pikachu',
       playerName: 'Red',
+      rivalName: 'Blue',
       stringBuffer: 'Potion',
       number: '25'
     }),
@@ -504,7 +519,7 @@ test('Pokemon prompt tag displays a downward chevron', () => {
 test('Pokemon Auto-Adjust removes old line markers and retains paragraph blocks', () => {
   const result = autoAdjustPokemonLuaText(
     'ABCDE\\nFG\\011HI\\012JKL',
-    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', rivalName: 'Silver', stringBuffer: 'Item', number: '10' },
     (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
     3
   );
@@ -518,6 +533,7 @@ test('Pokemon Auto-Adjust preserves both line-break tags in three-line entries',
   const replacements = {
     pokemonName: 'POK\u00E9',
     playerName: 'NmJogad',
+    rivalName: 'Blue',
     stringBuffer: 'Item',
     number: '10'
   };
@@ -550,7 +566,7 @@ test('Pokemon VWF overflow warning compares actual content width against the saf
 test('Pokemon Auto-Adjust keeps spaces at old breaks and removes spaces at new breaks', () => {
   const result = autoAdjustPokemonLuaText(
     'Um #MON pode\\nser capaz de mover\\011isto.\\012Deseja usar a\\nSUPERFOR\u00C7A?',
-    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', rivalName: 'Blue', stringBuffer: 'Item', number: '10' },
     (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
     16
   );
@@ -562,10 +578,81 @@ test('Pokemon Auto-Adjust keeps spaces at old breaks and removes spaces at new b
   assert.equal(/ (?=\\n|\\011)|(?:\\n|\\011) /.test(result), false);
 });
 
+test('Pokemon Auto-Adjust rejoins hyphenated words across all dialogue break tags', () => {
+  const source = 'estres-\\nsada tra-\\012balho fi-\\011zemos';
+  assert.equal(
+    rejoinPokemonHyphenatedWords(source),
+    'estressada trabalho fizemos'
+  );
+  assert.equal(
+    autoAdjustPokemonLuaText(
+      source,
+      { pokemonName: 'POKÉ', playerName: 'PLAYER', rivalName: 'Silver', stringBuffer: 'ITEM', number: '10' },
+      (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
+      40
+    ),
+    'estressada trabalho fizemos'
+  );
+});
+
+test('Pokemon Auto-Adjust preserves breaks between ellipsis-only lines', () => {
+  const measure = (runs: { text: string }[]) =>
+    runs.reduce((width, run) => width + Array.from(run.text).length, 0);
+  const replacements = {
+    pokemonName: 'POKÉ',
+    playerName: 'PLAYER',
+    rivalName: 'Silver',
+    stringBuffer: 'ITEM',
+    number: '10'
+  };
+
+  assert.equal(
+    autoAdjustPokemonLuaText('Quem fala?\\012\u2026\u2026\\012\u2026\u2026', replacements, measure, 40),
+    'Quem fala?\\012\u2026\u2026\\012\u2026\u2026'
+  );
+  assert.equal(
+    autoAdjustPokemonLuaText('..\\n.\\011...', replacements, measure, 40),
+    '..\\n.\\011...'
+  );
+});
+
+test('Pokemon Auto-Adjust measures only the selected gender variant', () => {
+  const replacements = {
+    pokemonName: 'POKÉ',
+    playerName: 'PLAYER',
+    rivalName: 'Blue',
+    stringBuffer: 'ITEM',
+    number: '10'
+  };
+  const maleMeasurements: string[] = [];
+  const maleMeasure = (runs: Array<{ text: string }>) => {
+    const text = Array.from(runs, (run) => run.text).join('');
+    maleMeasurements.push(text);
+    return text.length;
+  };
+  const femaleMeasurements: string[] = [];
+  const femaleMeasure = (runs: Array<{ text: string }>) => {
+    const text = Array.from(runs, (run) => run.text).join('');
+    femaleMeasurements.push(text);
+    return text.length;
+  };
+
+  assert.equal(
+    autoAdjustPokemonLuaText('{o_a} ABC', replacements, maleMeasure, 4, 'male'),
+    '{o_a}\\nABC'
+  );
+  assert.ok(maleMeasurements.includes('o ABC'));
+  assert.equal(
+    autoAdjustPokemonLuaText('{o_a} ABC', replacements, femaleMeasure, 4, 'female'),
+    '{o_a}\\nABC'
+  );
+  assert.ok(femaleMeasurements.includes('a ABC'));
+});
+
 test('Pokemon Auto-Adjust measures replacement values while preserving their tags', () => {
   const result = autoAdjustPokemonLuaText(
     'A{PLAYER}BCD',
-    { pokemonName: 'POK\u00E9', playerName: 'Sam', stringBuffer: 'Item', number: '10' },
+    { pokemonName: 'POK\u00E9', playerName: 'Sam', rivalName: 'Blue', stringBuffer: 'Item', number: '10' },
     (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
     3
   );
@@ -576,7 +663,7 @@ test('Pokemon Auto-Adjust measures replacement values while preserving their tag
 test('Pokemon Auto-Adjust measures and preserves TARGET, USER, and ENEMY tags', () => {
   const result = autoAdjustPokemonLuaText(
     'A{TARGET}B{USER}C{ENEMY}',
-    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+    { pokemonName: 'POK\u00E9', playerName: 'NmJogad', rivalName: 'Blue', stringBuffer: 'Item', number: '10' },
     (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
     4
   );
@@ -588,7 +675,7 @@ test('Pokemon Auto-Adjust rejects unsupported Lua escapes instead of rewriting t
   assert.throws(
     () => autoAdjustPokemonLuaText(
       'Text\\xFF',
-      { pokemonName: 'POK\u00E9', playerName: 'NmJogad', stringBuffer: 'Item', number: '10' },
+      { pokemonName: 'POK\u00E9', playerName: 'NmJogad', rivalName: 'Blue', stringBuffer: 'Item', number: '10' },
       (runs) => runs.reduce((width, run) => width + Array.from(run.text).length, 0),
       10
     ),

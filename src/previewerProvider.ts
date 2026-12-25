@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, isGameId } from './types';
+import { PokemonAutoAdjustContext, PokemonFrlgFontType, PokemonFrlgGender, PokemonFrlgReplacementPatterns, PokemonGender, PokemonReplacementPatterns, PokemonRseFontType, PokemonRseReplacementPatterns, PokemonRseGender, PreviewConfiguration, PreviewData, isGameId } from './types';
 
 const mmbnPreviewTypes = [
   'mmbn1_dialogues',
@@ -46,6 +46,7 @@ interface ConfigurationMessage {
     | 'metroidFontType'
     | 'pokemonPreviewType'
     | 'pokemonReplacements'
+    | 'pokemonGender'
     | 'pokemonFrlgReplacements'
     | 'pokemonFrlgGender'
     | 'pokemonFrlgFontType'
@@ -63,6 +64,7 @@ function isPokemonReplacementPatterns(value: unknown): value is PokemonReplaceme
   return isRecord(value)
     && typeof value.pokemonName === 'string'
     && typeof value.playerName === 'string'
+    && typeof value.rivalName === 'string'
     && typeof value.stringBuffer === 'string'
     && typeof value.number === 'string';
 }
@@ -110,6 +112,7 @@ function isConfigurationMessage(value: unknown): value is ConfigurationMessage {
     || value.key === 'metroidFontType'
     || value.key === 'pokemonPreviewType'
     || value.key === 'pokemonReplacements'
+    || value.key === 'pokemonGender'
     || value.key === 'pokemonFrlgReplacements'
     || value.key === 'pokemonFrlgGender'
     || value.key === 'pokemonFrlgFontType'
@@ -134,6 +137,8 @@ function isValidValue(key: ConfigurationMessage['key'], value: unknown): boolean
       return typeof value === 'string' && pokemonPreviewTypes.includes(value);
     case 'pokemonReplacements':
       return isPokemonReplacementPatterns(value);
+    case 'pokemonGender':
+      return value === 'male' || value === 'female';
     case 'pokemonFrlgReplacements':
       return isPokemonFrlgReplacementPatterns(value);
     case 'pokemonFrlgGender':
@@ -180,7 +185,7 @@ export class PreviewerProvider implements vscode.WebviewViewProvider {
     configuration: PreviewConfiguration,
     private readonly onConfigurationChange: (
       key: ConfigurationMessage['key'],
-      value: string | number | PokemonReplacementPatterns | PokemonFrlgReplacementPatterns | PokemonRseReplacementPatterns | PokemonFrlgGender | PokemonRseGender | PokemonFrlgFontType | PokemonRseFontType
+      value: string | number | PokemonReplacementPatterns | PokemonFrlgReplacementPatterns | PokemonRseReplacementPatterns | PokemonGender | PokemonFrlgGender | PokemonRseGender | PokemonFrlgFontType | PokemonRseFontType
     ) => void,
     private readonly onPokemonAutoAdjust: (
       context: PokemonAutoAdjustContext,

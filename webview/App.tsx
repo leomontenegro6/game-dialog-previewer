@@ -114,8 +114,26 @@ export const App: React.FC = () => {
     ? configuration.mmbnPreviewType
     : previewOptions[0]?.value;
 
+  const getPokemonDefaultRival = (selectedGame: string): string | null => (
+    selectedGame === 'pokemon-gen2' ? 'Silver'
+      : selectedGame === 'pokemon-gen1' ? 'Blue'
+        : null
+  );
+
   const changeGame = (newGame: string) => {
     updateConfiguration('game', newGame);
+    const previousDefaultRival = getPokemonDefaultRival(game);
+    const newDefaultRival = getPokemonDefaultRival(newGame);
+    if (
+      previousDefaultRival
+      && newDefaultRival
+      && configuration.pokemonReplacements.rivalName === previousDefaultRival
+    ) {
+      updateConfiguration('pokemonReplacements', {
+        ...configuration.pokemonReplacements,
+        rivalName: newDefaultRival
+      });
+    }
     if (
       (newGame === 'mzm-vanilla' && configuration.metroidFontType === 'mzmlike')
       || (newGame === 'mf-vanilla' && configuration.metroidFontType === 'projectzm')
@@ -145,7 +163,8 @@ export const App: React.FC = () => {
         autoAdjustContext.sourceText,
         configuration.pokemonReplacements,
         measurer.measure,
-        measurer.maxWidth
+        measurer.maxWidth,
+        configuration.pokemonGender
       );
       if (adjustedText === autoAdjustContext.sourceText) {
         showPokemonAutoAdjustMessage('The text already fits within the VWF line width.', true);
@@ -333,6 +352,17 @@ export const App: React.FC = () => {
                 onChange={(event) => updateConfiguration('pokemonReplacements', {
                   ...configuration.pokemonReplacements,
                   playerName: event.target.value
+                })}
+              />
+            </label>
+            <label>
+              <span>Rival ({'{RIVAL}'} / {'<RIVAL>'})</span>
+              <input
+                type="text"
+                value={configuration.pokemonReplacements.rivalName}
+                onChange={(event) => updateConfiguration('pokemonReplacements', {
+                  ...configuration.pokemonReplacements,
+                  rivalName: event.target.value
                 })}
               />
             </label>
